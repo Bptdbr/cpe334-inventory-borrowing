@@ -1,8 +1,8 @@
 # Requirements Traceability Matrix
 
 **Product:** Equipment Inventory and Borrowing System (Theme 2), CPE 334, Semester 1/2026  
-**Related Issue:** #3 (Sprint 1 baseline), S2-03 (#66)  
-**Version:** 2.0 (Deliverable 2 Part D — initial Sprint 2/3 matrix)  
+**Related Issue:** #3 (Sprint 1 baseline), S2-03 (#66), S2-05 (#68)  
+**Version:** 2.1 (updated with F-09 and F-10 contracts from S2-05)  
 **Last updated:** 2026-12-05  
 
 This matrix maps every requirement of `docs/srs.md` (v2.0) to a feature or system responsibility (`docs/features.md` v2.0), the sprint that establishes and verifies it, its planned/contracted acceptance criteria and tests, and its current verification status.
@@ -13,7 +13,7 @@ This matrix maps every requirement of `docs/srs.md` (v2.0) to a feature or syste
 - `Partially verified`: some planned tests executed and passing; remaining gaps recorded in §5.
 - `Verified` / `Verified (backend)`: tests executed and passing on a recorded commit (historical Sprint 1 status preserved; re-verified in Sprint 2 via `NFR-12` regression).
 
-Sprint 1 `AC-01`–`AC-55` and `TEST-01`–`TEST-90` live in `docs/sprints/sprint-1/`. Sprint 2 continues from `AC-56` and `TEST-91`: `F-07` and `F-08` contracts (`AC-56`–`AC-68`, `TEST-91`–`TEST-110`) are merged (`S2-04`, PR #72); `F-09`, `F-10` (`S2-05`) and `F-11`–`F-13` (`S2-06`) are `Planned`.
+Sprint 1 `AC-01`–`AC-55` and `TEST-01`–`TEST-90` live in `docs/sprints/sprint-1/`. Sprint 2 continues from `AC-56` and `TEST-91`: `F-07` and `F-08` contracts (`AC-56`–`AC-68`, `TEST-91`–`TEST-110`) are merged (`S2-04`, PR #72); `F-09` and `F-10` contracts (`AC-69`–`AC-84`, `TEST-111`–`TEST-143`) are added in `S2-05`; `F-11`–`F-13` (`S2-06`) remain `Planned`.
 
 ---
 
@@ -31,16 +31,16 @@ Sprint 1 `AC-01`–`AC-55` and `TEST-01`–`TEST-90` live in `docs/sprints/sprin
 | FR-08 | Custodian views requests of managed items | F-06 | S1 | AC-49, AC-54, AC-55 / TEST-78, TEST-88 | S1 Vitest + Playwright passing | Verified |
 | FR-09 | Managing custodian checks out a PENDING request atomically | F-05 | S1 | AC-37, AC-45, AC-46 / TEST-58, TEST-66, TEST-67, TEST-70 to TEST-73 | S1 Vitest + Playwright passing | Verified |
 | FR-10 | Custodian records the return of an active loan (`ACTIVE` → `RETURNED`, item → `AVAILABLE`) | F-07 | S2 | AC-56, AC-62 / TEST-91, TEST-96, TEST-99, TEST-100, TEST-101 | Pending (`S2-07`, `S2-11`, `S2-14`) | Specified (`S2-04`) |
-| FR-11 | Custodian edits item name/description and retires item (`RETIRED`, terminal) not on loan | F-10 | S2 | Not yet elaborated (`S2-05`) | Pending (`S2-10`, `S2-12`) | Planned |
-| FR-12 | Borrower cancels own `PENDING` request (`PENDING` → `CANCELLED`) | F-09 | S2 | Not yet elaborated (`S2-05`) | Pending (`S2-09`, `S2-12`) | Planned |
+| FR-11 | Custodian edits item name/description and retires item (`RETIRED`, terminal) not on loan | F-10 | S2 | AC-77, AC-80, AC-84 / TEST-127, TEST-128, TEST-132, TEST-133, TEST-139, TEST-141 | Pending (`S2-10`, `S2-12`, `S2-14`) | Specified (`S2-05`) |
+| FR-12 | Borrower cancels own `PENDING` request (`PENDING` → `CANCELLED`) | F-09 | S2 | AC-73, AC-76 / TEST-118, TEST-119, TEST-125 | Pending (`S2-09`, `S2-12`, `S2-14`) | Specified (`S2-05`) |
 | FR-13 | Immutable `due_at` recorded at checkout (`dueDays` 1–30, default 7) | F-08 | S2 | AC-63, AC-64, AC-65, AC-68 / TEST-102, TEST-103, TEST-104, TEST-109 | Pending (`S2-08`, `S2-11`, `S2-14`) | Specified (`S2-04`) |
 | FR-14 | Read-time overdue flag (`status = ACTIVE AND now > due_at`) shown to custodian and borrower | F-08 | S2 | AC-66, AC-67, AC-68 / TEST-105, TEST-106, TEST-107, TEST-108, TEST-110 | Pending (`S2-08`, `S2-11`, `S2-14`) | Specified (`S2-04`) |
 | FR-15 | Catalog search (`q`) and filtering (`status`, plus category in final S3) | F-11 | S3 (`D2` checkpoint per `D-27`) | Not yet elaborated (`S2-06`) | Pending (`S2-13`) | Planned |
 | FR-16 | Inventory summary (available, on-loan, maintenance/retired, overdue counts) and overdue list | F-12 | S3 | Not yet elaborated (`S2-06`) | Deferred to post-D2 (by 13 Dec) | Planned |
 | FR-17 | Custodian views active loans of managed items | F-06 | S1 | AC-50, AC-54, AC-55 / TEST-79, TEST-80, TEST-88 | S1 Vitest + Playwright passing | Verified |
 | FR-18 | Repeatable seed of demo accounts and catalog | F-03 | S1 | AC-25, AC-26 / TEST-40, TEST-41, TEST-42 | Manual check (`DEF-S1-01`); automated test pending | Specified |
-| FR-19 | Managing custodian rejects a `PENDING` request with mandatory bounded reason (`REJECTED`), visible to borrower *(revised per `D-22` / `CHG-01`)* | F-09 | S2 | Not yet elaborated (`S2-05`) | Pending (`S2-09`, `S2-12`) | Planned |
-| FR-20 | Managing custodian toggles `AVAILABLE` ↔ `MAINTENANCE` for item not `ON_LOAN` | F-10 | S2 | Not yet elaborated (`S2-05`) | Pending (`S2-10`, `S2-12`) | Planned |
+| FR-19 | Managing custodian rejects a `PENDING` request with mandatory bounded reason (`REJECTED`), visible to borrower *(revised per `D-22` / `CHG-01`)* | F-09 | S2 | AC-69, AC-76 / TEST-111, TEST-124 | Pending (`S2-09`, `S2-12`, `S2-14`) | Specified (`S2-05`) |
+| FR-20 | Managing custodian toggles `AVAILABLE` ↔ `MAINTENANCE` for item not `ON_LOAN` | F-10 | S2 | AC-79, AC-82, AC-84 / TEST-131, TEST-136, TEST-137, TEST-140, TEST-142 | Pending (`S2-10`, `S2-12`, `S2-14`) | Specified (`S2-05`) |
 | FR-21 | Custodian assigns item category, displayed and filterable in catalog | F-11 | S3 (final 13 Dec) | Not yet elaborated (`S2-06`) | Deferred to final S3 (by 13 Dec) | Planned |
 | FR-22 | Users search and filter loans (`status`, `overdue`, `q`) within authorized scope | F-11 | S3 (`D2` checkpoint per `D-27`) | Not yet elaborated (`S2-06`) | Pending (`S2-13`) | Planned |
 
@@ -55,29 +55,31 @@ Rules that span several features or sprints are split by part so each feature co
 | BR-01 | At most one `ACTIVE` loan per item | F-05 | S1 | AC-42, AC-43 / TEST-64, TEST-68 | S1 Vitest + DB constraint passing | Verified |
 | BR-02 | Only an `AVAILABLE` item may be requested or checked out (`409`, no change) | F-04 (request side) | S1 | AC-30 / TEST-48 | S1 Vitest passing | Verified |
 | BR-02 | (same rule) | F-05 (checkout side) | S1 | AC-41 / TEST-63 | S1 Vitest passing | Verified |
-| BR-02 | (extended to `MAINTENANCE` and `RETIRED`) | F-10, F-04 update | S2 | Not yet elaborated (`S2-05`) | Pending (`S2-10`) | Planned |
+| BR-02 | (extended to `MAINTENANCE` and `RETIRED`) | F-10, F-04/F-05 update | S2 | AC-82 / TEST-136, TEST-137 | Pending (`S2-10`) | Specified (`S2-05`) |
 | BR-03 | Managing custodian scope for checkout and visibility | F-02 (access part) | S1 | AC-11, AC-12, AC-14, AC-18, AC-19 / TEST-18..20, 23, 24, 29, 30 | S1 Vitest + Playwright passing | Verified |
 | BR-03 | (same rule) | F-06 (visibility part) | S1 | AC-49..52, AC-55 / TEST-78, 79, 81..84, 88 | S1 Vitest + Playwright passing | Verified |
 | BR-03 | (managed scope on loan return — `404` outside scope) | F-07 (return scope) | S2 | AC-58 / TEST-93 | Pending (`S2-07`) | Specified (`S2-04`) |
-| BR-03 | (managed scope on request reject, item edit/status, loan filter, summary) | F-09, F-10, F-11, F-12 | S2 / S3 | Not yet elaborated (`S2-05`, `S2-06`) | Pending | Planned |
+| BR-03 | (managed scope on request reject & item edit/status — `404` outside scope) | F-09, F-10 | S2 | AC-72, AC-78 / TEST-116, TEST-129, TEST-143 | Pending (`S2-09`, `S2-10`) | Specified (`S2-05`) |
+| BR-03 | (managed scope on loan filter and inventory summary) | F-11, F-12 | S3 | Not yet elaborated (`S2-06`) | Pending | Planned |
 | BR-04 | Borrower sees and acts only on own records (`404` otherwise) | F-02, F-06 | S1 | AC-13, AC-17, AC-19 / TEST-21, 22, 28, 30 | S1 Vitest + Playwright passing | Verified |
-| BR-04 | (borrower scope on cancellation and loan search/filter) | F-09, F-11 | S2 / S3 | Not yet elaborated (`S2-05`, `S2-06`) | Pending | Planned |
+| BR-04 | (borrower scope on request cancellation — `404` otherwise) | F-09 | S2 | AC-75 / TEST-121 | Pending (`S2-09`) | Specified (`S2-05`) |
+| BR-04 | (borrower scope on loan search/filter) | F-11 | S3 | Not yet elaborated (`S2-06`) | Pending | Planned |
 | BR-05 | Concurrent checkouts never create two `ACTIVE` loans | F-05 | S1 | AC-42 / TEST-68, TEST-69 | S1 concurrency test passing | Verified |
 | BR-06 | No two `PENDING` requests of one borrower for one item (`409`) | F-04 | S1 | AC-31, AC-32 / TEST-49, TEST-50, TEST-51 | S1 Vitest passing | Verified |
 | BR-07 | Only a `PENDING` request may be checked out, once *(revised per `D-22`: stays `PENDING`, rejects `REJECTED`/`CANCELLED` too)* | F-05 | S1 | AC-40, AC-44 / TEST-62, TEST-65 | S1 Vitest passing | Verified |
-| BR-07 | (cannot check out `REJECTED` or `CANCELLED` request) | F-09 | S2 | Not yet elaborated (`S2-05`) | Pending (`S2-09`) | Planned |
+| BR-07 | (cannot check out `REJECTED` or `CANCELLED` request) | F-09 | S2 | AC-71 / TEST-115 | Pending (`S2-09`) | Specified (`S2-05`) |
 | BR-08 | Only the managing custodian changes catalog entries of an item | F-03 (add) | S1 | AC-21, AC-22 / TEST-33, TEST-35, TEST-36 | S1 Vitest passing | Verified |
-| BR-08 | (same rule — edit, status, retire) | F-10 (edit/status) | S2 | Not yet elaborated (`S2-05`) | Pending (`S2-10`) | Planned |
+| BR-08 | (same rule — edit, status, retire) | F-10 (edit/status) | S2 | AC-77, AC-78 / TEST-127, TEST-128, TEST-129, TEST-130 | Pending (`S2-10`) | Specified (`S2-05`) |
 | BR-09 | Only an `ACTIVE` loan may be returned; return closes loan and frees item (`409 LOAN_NOT_ACTIVE` on double return) | F-07 | S2 | AC-56, AC-57, AC-60 / TEST-91, TEST-92, TEST-97, TEST-99 | Pending (`S2-07`) | Specified (`S2-04`) |
 | BR-10 | Overdue iff `status = ACTIVE` and `now > due_at` (never stored) | F-08 | S2 | AC-66, AC-67 / TEST-105, TEST-106, TEST-107, TEST-108 | Pending (`S2-08`) | Specified (`S2-04`) |
-| BR-11 | Borrower cancels only own `PENDING` request (`409` non-pending, `404` other user) | F-09 | S2 | Not yet elaborated (`S2-05`) | Pending (`S2-09`) | Planned |
-| BR-12 | `RETIRED` item cannot be requested/checked out; `ON_LOAN` item cannot be retired | F-10, F-04 update | S2 | Not yet elaborated (`S2-05`) | Pending (`S2-10`) | Planned |
-| BR-13 | Managing custodian rejects `PENDING` request; checkout stays direct from `PENDING` *(revised per `D-22` / `CHG-01`)* | F-09, F-05 | S2 | Not yet elaborated (`S2-05`) | Pending (`S2-09`) | Planned |
+| BR-11 | Borrower cancels only own `PENDING` request (`409` non-pending, `404` other user) | F-09 | S2 | AC-73, AC-74 / TEST-118, TEST-120 | Pending (`S2-09`) | Specified (`S2-05`) |
+| BR-12 | `RETIRED` item cannot be requested/checked out; `ON_LOAN` item cannot be retired | F-10, F-04 update | S2 | AC-81, AC-82 / TEST-134, TEST-136 | Pending (`S2-10`) | Specified (`S2-05`) |
+| BR-13 | Managing custodian rejects `PENDING` request; checkout stays direct from `PENDING` *(revised per `D-22` / `CHG-01`)* | F-09, F-05 | S2 | AC-69, AC-71 / TEST-111, TEST-114, TEST-115 | Pending (`S2-09`) | Specified (`S2-05`) |
 | BR-14 | After return (`ACTIVE` → `RETURNED`), item becomes `AVAILABLE` and requestable/borrowable again *(see `G-15`)* | F-07 | S2 | AC-61 / TEST-98 | Pending (`S2-07`) | Specified (`S2-04`) |
 | BR-15 | `dueDays` integer `1`–`30` (default `7`, `422` invalid); `due_at` immutable after checkout | F-08 | S2 | AC-63, AC-64, AC-65 / TEST-102, TEST-103, TEST-104 | Pending (`S2-08`) | Specified (`S2-04`) |
-| BR-16 | `ON_LOAN` cannot enter `MAINTENANCE`/`RETIRED`; `MAINTENANCE` cannot be requested/checked out (`409`) | F-10 | S2 | Not yet elaborated (`S2-05`) | Pending (`S2-10`) | Planned |
-| BR-17 | `RETIRED` is terminal (`409 INVALID_TRANSITION` on any transition out) | F-10 | S2 | Not yet elaborated (`S2-05`) | Pending (`S2-10`) | Planned |
-| BR-18 | Rejection requires non-empty bounded `reason` (`422`) and `PENDING` status (`409`) | F-09 | S2 | Not yet elaborated (`S2-05`) | Pending (`S2-09`) | Planned |
+| BR-16 | `ON_LOAN` cannot enter `MAINTENANCE`/`RETIRED`; `MAINTENANCE` cannot be requested/checked out (`409`) | F-10 | S2 | AC-81, AC-82, AC-83 / TEST-134, TEST-136, TEST-137, TEST-138 | Pending (`S2-10`) | Specified (`S2-05`) |
+| BR-17 | `RETIRED` is terminal (`409 INVALID_TRANSITION` on any transition out) | F-10 | S2 | AC-80 / TEST-132, TEST-133 | Pending (`S2-10`) | Specified (`S2-05`) |
+| BR-18 | Rejection requires non-empty bounded `reason` (`422`) and `PENDING` status (`409`) | F-09 | S2 | AC-70, AC-71 / TEST-112, TEST-113, TEST-114, TEST-126 | Pending (`S2-09`) | Specified (`S2-05`) |
 
 ---
 
@@ -85,19 +87,19 @@ Rules that span several features or sprints are split by part so each feature co
 
 | Requirement | Summary | Responsibility / Feature | Established | Verified | AC / TEST | Actual test / Result | Status |
 |---|---|---|---|---|---|---|---|
-| NFR-01 | Unauthenticated → `401` (no private data); disallowed role → `403` | F-02 (S1), F-07..F-12 (S2/S3) | S1 | S1, S2, S3 | S1: AC-10, 15, 07 / TEST-13, 14, 16, 17, 25, 26<br/>S2 (`F-07`, `F-08`): AC-59 / TEST-94, 95, 108<br/>S2/S3 (`F-09`–`F-12`): `Planned` | S1 backend passing; S2/S3 pending | Verified (S1 backend); Specified (`F-07`/`F-08`); Planned (`F-09`–`F-12`) |
+| NFR-01 | Unauthenticated → `401` (no private data); disallowed role → `403` | F-02 (S1), F-07..F-12 (S2/S3) | S1 | S1, S2, S3 | S1: AC-10, 15, 07 / TEST-13, 14, 16, 17, 25, 26<br/>S2 (`F-07`–`F-10`): AC-59, 72, 75, 78 / TEST-94, 95, 108, 117, 122, 130<br/>S3 (`F-11`–`F-12`): `Planned` | S1 backend passing; S2/S3 pending | Verified (S1 backend); Specified (`F-07`–`F-10`); Planned (`F-11`–`F-12`) |
 | NFR-02 | Passwords stored as salted `argon2id` hashes | F-01 | S1 | S1 | AC-08 / TEST-01, TEST-02, TEST-03 | S1 Vitest passing | Verified |
 | NFR-03 | Data persists across restart and redeployment | F-03, SYS-01 | S1, Lab 5, S2 | S1, Lab 5, S2 | AC-27 / TEST-43, TEST-44; Lab 5 C-05 | Lab 5 Cloud SQL verified; automated S2 test pending (`DEF-S1-01`) | Specified (S1); Verified in Lab 5 (`C-05`) |
 | NFR-04 | Config via env vars, no secrets in Git, `.env.example` | SYS-01 | S1, Lab 5 | S1, Lab 5 | Clean-clone README check (2026-11-07); `gitleaks` clean (PR #51) | Verified | Verified |
 | NFR-05 | Error responses expose no stack traces or internal details | F-02, F-13 | S1 | S1, S3 | AC-16 / TEST-27 | S1 Vitest passing | Verified (S1) |
 | NFR-06 | Token expires (default 60 min) and expired token returns `401` | F-01 | S1 | S1 | AC-06 / TEST-12 | S1 Vitest passing | Verified |
-| NFR-07 | Loading, empty, error states and plain-language server rejections | SYS-02 | S1 | S1, S2, S3 | S1: Issue #13/#14; S2 (`F-07`/`F-08`): AC-62, AC-68 / TEST-101, 109, 110; S2/S3 (`F-09`–`F-13`): `Planned` | S1 partial (`G-09`); S2/S3 pending | Partially verified (S1); Specified (`F-07`/`F-08`) |
-| NFR-08 | Every FR and BR traceable to feature, AC and test | SYS-01 | S1 | S1, S2, S3 | `docs/traceability.md` (v2.0) | Updated for S2-03 | Verified (S1 baseline); In progress (S2) |
+| NFR-07 | Loading, empty, error states and plain-language server rejections | SYS-02 | S1 | S1, S2, S3 | S1: Issue #13/#14; S2 (`F-07`–`F-10`): AC-62, 68, 76, 84 / TEST-101, 109, 110, 124–126, 139–142; S3 (`F-11`–`F-13`): `Planned` | S1 partial (`G-09`); S2/S3 pending | Partially verified (S1); Specified (`F-07`–`F-10`) |
+| NFR-08 | Every FR and BR traceable to feature, AC and test | SYS-01 | S1 | S1, S2, S3 | `docs/traceability.md` (v2.1) | Updated for S2-03 & S2-05 | Verified (S1 baseline); In progress (S2) |
 | NFR-09 | Catalog of 500 items listed/filtered in under 500 ms | F-11 | S3 | S3 | Not yet elaborated (`S2-06`) | Deferred to final S3 | Planned |
 | NFR-10 | Builds/runs from clean checkout; Docker + Cloud Run packaging | SYS-01 | S1, Lab 5 | S1, Lab 5 | S1 clean clone (78 Vitest, 10 Playwright); Lab 5 `Dockerfile` + CI | Verified (`9117364`) | Verified (S1 + Lab 5) |
 | NFR-11 | WCAG 2.1 AA contrast compliance | F-13 | S3 | S3 | Not yet elaborated (`S2-06`) | Deferred to final S3 | Planned |
 | NFR-12 | Automated non-regression of Sprint 1 API + E2E continuity suite | SYS-01, F-13 | S2 | S2, S3 | Not yet elaborated (`S2-14`, `S2-15`) | Pending (`S2-14`, `S2-15`) | Planned |
-| NFR-13 | Concurrency safety for Sprint 2 transitions (concurrent returns; checkout vs cancel) | F-07, F-09 | S2 | S2 | `F-07`: AC-60 / TEST-97<br/>`F-09`: Planned (`S2-05`) | Pending (`S2-07`, `S2-09`) | Specified (`F-07`); Planned (`F-09`) |
+| NFR-13 | Concurrency safety for Sprint 2 transitions (concurrent returns; checkout vs cancel) | F-07, F-09 | S2 | S2 | `F-07`: AC-60 / TEST-97<br/>`F-09`: AC-75 / TEST-123 | Pending (`S2-07`, `S2-09`) | Specified (`F-07`, `F-09`) |
 | NFR-14 | Deterministic overdue testing via injectable `Clock` | F-08 | S2 | S2 | AC-66 / TEST-105, TEST-106 | Pending (`S2-08`) | Specified (`S2-04`) |
 | NFR-15 | Release traceability: deployed GCP revision = tag/commit = green CI run | SYS-01 | S2 | S2, S3 | Post-deploy verification (`S2-15`) | Pending (`S2-15`) | Planned |
 
@@ -111,7 +113,7 @@ Rules that span several features or sprints are split by part so each feature co
 | **BR** | **18** | 18 | 8 (`BR-01`–`BR-08` add) | 10 new (`BR-09`–`BR-18`) + S2 extensions on `BR-02`, `BR-03`, `BR-04`, `BR-07`, `BR-08` | Scope/ownership inherited (`BR-03`, `BR-04`) |
 | **NFR** | **15** | 15 | 9 (`NFR-01`–`NFR-08`, `NFR-10`) | 4 new (`NFR-12`–`NFR-15`) + S2 extensions on `NFR-01`, `NFR-03`, `NFR-07`, `NFR-08` | 2 new (`NFR-09`, `NFR-11`) + S3 checks (`NFR-08`, `NFR-12`, `NFR-15`) |
 
-Result: all **22 FRs**, **18 BRs**, and **15 NFRs** from `docs/srs.md` (v2.0) are accounted for with complete feature and sprint allocation. Within Sprint 2/3, **2 features (`F-07`, `F-08`) are `Specified`** (`AC-56`–`AC-68`, `TEST-91`–`TEST-110`) and **5 features (`F-09`–`F-13`) are `Planned`** pending `S2-05` and `S2-06`.
+Result: all **22 FRs**, **18 BRs**, and **15 NFRs** from `docs/srs.md` (v2.0) are accounted for with complete feature and sprint allocation. Within Sprint 2/3, **all 4 Sprint 2 features (`F-07`–`F-10`) are `Specified`** (`AC-56`–`AC-84`, `TEST-91`–`TEST-143`) and **3 Sprint 3 features (`F-11`–`F-13`) are `Planned`** pending `S2-06`.
 
 ---
 
@@ -120,11 +122,11 @@ Result: all **22 FRs**, **18 BRs**, and **15 NFRs** from `docs/srs.md` (v2.0) ar
 | ID | Gap or open point | Impact | Resolution plan |
 |---|---|---|---|
 | G-01 | Sprint 1 AC and TEST IDs elaboration. | Completed for Sprint 1 (`F-01`–`F-06`). | Closed in Sprint 1. |
-| G-02 | Sprint 2 (`F-09`, `F-10`) and Sprint 3 (`F-11`–`F-13`) contracts not yet written. | `AC` and `TEST` IDs cannot be traced until `S2-05` and `S2-06` are merged (`F-07` and `F-08` are now `Specified` via `S2-04`). | Write contracts in `S2-05` and `S2-06` before implementation. |
+| G-02 | Sprint 3 (`F-11`–`F-13`) contracts not yet written. | `AC` and `TEST` IDs for Sprint 3 cannot be traced until `S2-06` is merged (`F-07`–`F-10` are now `Specified` via `S2-04` and `S2-05`). | Write contracts in `S2-06` before implementation. |
 | G-03 | Session mechanism and expiry duration (`Q-02`). | Resolved by `D-14` and `D-18`. | Closed in Sprint 1. |
 | G-04 | Default loan period used by `FR-13`. | Resolved by `D-24` (`CHG-02`) and `F-08` contract: **7 days default, 1–30 days integer bounds**. | Closed (`S2-01` / `S2-03` / `S2-04`). |
 | G-05 | Stored vs derived `OVERDUE` status. | Resolved by `D-24` (`CHG-02`) and `F-08` contract: **derived at read time**, never stored, injectable `Clock`. | Closed (`S2-01` / `S2-03` / `S2-04`). |
-| G-06 | `BR-12` / `BR-16` (`RETIRED` and `MAINTENANCE` items cannot be requested or checked out) affects `F-04` and `F-05`. | Request and checkout error behavior must cover `MAINTENANCE` and `RETIRED`. | Specify in `S2-05` (`F-10` contract) and test in `S2-10` + `S2-14`. |
+| G-06 | `BR-12` / `BR-16` (`RETIRED` and `MAINTENANCE` items cannot be requested or checked out) affects `F-04` and `F-05`. | Specified in `F-10` contract (`AC-82` / `TEST-136`, `TEST-137`, confirming `Q-04` & `Q-05`). | Test in `S2-10` and `S2-14`. |
 | G-07 | Assumption `A-08` (`Q-03`) on failed checkout vs explicit rejection. | Resolved by `D-22` + `D-25`: failed checkout (`409`) keeps `PENDING`; explicit rejection moves to `REJECTED`. | Closed (`S2-01`); specify reject endpoint in `S2-05`. |
 | G-08 | `F-02`: `TEST-21` adapted; `TEST-30` covered by auth-shell E2E (`#13`). | Minor Sprint 1 traceability note. | Preserved from Sprint 1. |
 | G-09 | Dedicated E2E tests for loading and empty states (`NFR-07`, `DEF-S1-02`). | `NFR-07` partially verified in S1. | Address selected UI states in `S2-11`, `S2-12`, `S2-14`, or `F-13`. |
@@ -172,3 +174,4 @@ Any later change to scope, allocation or requirements is added here and in `docs
 | 1.8 | 2026-11-06 | Domain UI implemented; E2E TEST-73, 87, 88, 89, 90 passing on inventory_test | Baptiste |
 | 1.9 | 2026-11-07 | Statuses aligned with executed tests; README verified in a clean clone; G-13 and G-14 added | Baptiste |
 | 2.0 | 2026-12-05 | Issue S2-03 (#66): Deliverable 2 Part D initial matrix — aligned with SRS 2.0 and features 2.0; added FR-22, BR-14..BR-18, NFR-12..NFR-15; traced F-07/F-08 contracts (AC-56..AC-68, TEST-91..TEST-110) as Specified; closed G-04/G-05/G-07 and added G-15/G-16 and CHG-01..CHG-03 | Baptiste |
+| 2.1 | 2026-12-05 | Issue S2-05 (#68): traced F-09 and F-10 contracts (AC-69..AC-84, TEST-111..TEST-143) as Specified; updated G-02 and G-06 | Baptiste |
