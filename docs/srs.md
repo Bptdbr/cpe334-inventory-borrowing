@@ -4,9 +4,9 @@
 **Course:** CPE 334, Semester 1/2026
 **Team:** DUBROEUCQ Baptiste [69540460002] and LEPOUTRE Léo [69540460045]
 **Repository:** https://github.com/Bptdbr/cpe334-inventory-borrowing
-**Related Issue:** #2
-**Version:** 1.1 (baseline for Deliverable 1)
-**Last updated:** 03/11/2026
+**Related Issue:** #2 (Sprint 1 baseline), S2-03 (#66)
+**Version:** 2.0 (Sprint 2 and Sprint 3 update)
+**Last updated:** 2026-12-05
 
 ---
 
@@ -28,9 +28,9 @@ A **department equipment loan desk**. Equipment is tracked as **individual physi
 
 | Sprint | Goal | Checkpoint |
 |---|---|---|
-| 1 | Authentication, authorization, catalog, borrow request, checkout, consultation | Deliverable 1, 8 Nov 2026 |
-| 2 | Request approval, return, due dates, overdue status, request cancellation, item maintenance | Deliverable 2, 29 Nov 2026 |
-| 3 | Search and filtering, inventory reports, hardening, usability, failure handling | Final delivery, 13 Dec 2026 |
+| 1 | Authentication, authorization, catalog, borrow request, checkout, consultation | Deliverable 1, 8 Nov 2026 (`v1.0-sprint1`) |
+| 2 | Item return, due dates, derived overdue status, request rejection and cancellation, item maintenance (`MAINTENANCE`, `RETIRED`) | Deliverable 2, 29 Nov 2026 (`v2.0-sprint2`) |
+| 3 | Search and filtering (`F-11` implemented early at Deliverable 2 per `D-27`), inventory reports (`F-12`), hardening, usability, accessibility (`F-13`) | Progress at Deliverable 2; Final delivery, 13 Dec 2026 |
 
 ---
 
@@ -38,9 +38,9 @@ A **department equipment loan desk**. Equipment is tracked as **individual physi
 
 | Actor | Description | Main responsibilities |
 |---|---|---|
-| **Borrower** | A student or staff member who borrows equipment. Authenticated, role `BORROWER`. | Browse the catalog, request an available item, view their own requests and loans, cancel their own pending request (S2), search the catalog (S3). |
-| **Custodian** | Equipment administrator responsible for a set of items. Authenticated, role `CUSTODIAN`. | Maintain the catalog of the items they manage, view requests and loans for those items, record checkout (S1) and return (S2), see overdue loans and inventory summaries (S3). |
-| **System** | The application itself acting automatically. | Compute overdue status from due dates (S2), enforce business rules and permissions on the backend. |
+| **Borrower** | A student or staff member who borrows equipment. Authenticated, role `BORROWER`. | Browse the catalog, request an available item, view their own requests and loans (including due dates and overdue status in S2), cancel their own pending request (S2), search/filter the catalog and own loans (S3 / D2 checkpoint). |
+| **Custodian** | Equipment administrator responsible for a set of items. Authenticated, role `CUSTODIAN`. | Maintain the catalog of the items they manage (add in S1; edit, set `MAINTENANCE`, retire in S2), view requests and loans for those items, record checkout with due period (S1/S2) and return (S2), reject pending requests with a reason (S2), search/filter catalog and managed loans (S3 / D2 checkpoint), view overdue loans and inventory summaries (S3). |
+| **System** | The application itself acting automatically. | Compute overdue status dynamically on read from due dates (S2, `D-24`), enforce business rules, concurrency invariants, and permissions on the backend. |
 
 There is no global administrator in this product. Accounts are created by a seed procedure (decision D-12).
 
@@ -51,11 +51,11 @@ There is no global administrator in this product. Accounts are created by a seed
 ### 3.1 In scope
 
 - Authentication (login, logout, current user) and role-based authorization enforced by the backend.
-- Catalog of individually tracked items with availability status and a responsible custodian.
-- Borrow requests, checkout creating an active loan, return, due dates, overdue status.
-- Search, filtering and inventory summary reports.
-- Persistent storage with documented schema, migrations and reproducible demo data.
-- Packaging suitable for Docker and deployment on GCP (delivered in Lab 5).
+- Catalog of individually tracked items with availability/maintenance/retirement lifecycle and a responsible custodian.
+- Borrow requests (with explicit borrower cancellation and custodian rejection with reason), checkout creating an active loan with due date, return, and read-time overdue status.
+- Search, filtering (catalog and loans) and inventory summary reports.
+- Persistent storage with documented schema, reversible/idempotent migrations and reproducible demo data.
+- Packaging suitable for Docker and continuous deployment on GCP (delivered in Lab 5, maintained in S2/S3).
 
 ### 3.2 Out of scope (explicit exclusions)
 
@@ -63,8 +63,11 @@ There is no global administrator in this product. Accounts are created by a seed
 |---|---|
 | Self-registration, password recovery, email verification, advanced account administration | Not required by the course specification (D-12). |
 | Quantity-based stock tracking | Individual copies were chosen (D-01). |
-| Approval workflow for requests in Sprint 1 | Deferred to Sprint 2 (D-02, D-15). |
+| Separate `APPROVED` request step before checkout | Superseded by `D-22` (`CHG-01`): checkout remains directly from `PENDING`; custodians reject unwanted requests explicitly (`D-25`). |
 | Walk-up checkout without a prior request | Checkout always starts from a request (D-06). |
+| Borrower self-return | Only the managing custodian records returns (`D-23`). |
+| Editing `due_at` after checkout | Out of scope for Sprint 2 (`Q-08`); `due_at` is set once at checkout (`D-24`). |
+| Background cron/scheduler jobs for overdue status | Overdue is derived at read time (`D-24`). |
 | Fees, fines, payments, deposits | No payment functionality required. |
 | Email, SMS or other external notifications | No external messaging service required. |
 | Reservations for future dates | Not part of the theme brief. |
@@ -84,7 +87,7 @@ There is no global administrator in this product. Accounts are created by a seed
 | A-05 | All dates and times are stored in UTC. |
 | A-06 | The application runs locally with documented setup and must be suitable for containerization (configuration by environment variables, durable database, no state in process memory). |
 | A-07 | The technology stack is documented in the system-level SDS (Part C). |
-| A-08 | A rejected checkout leaves the request in `PENDING` (open question Q-03). |
+| A-08 | A failed/conflicted checkout (`409`) leaves the request in `PENDING` (`Q-03`); explicit rejection moves it to `REJECTED` (`D-25`). |
 
 Decisions behind these assumptions are recorded in `docs/decisions.md`.
 
@@ -96,22 +99,23 @@ Decisions behind these assumptions are recorded in `docs/decisions.md`.
 |---|---|
 | Item | One physical, individually tracked piece of equipment. |
 | Asset tag | Unique identifier printed on an item. |
-| Borrow request | A borrower's request for one item. Status `PENDING` or `FULFILLED` (Sprint 1). |
-| Checkout | Custodian action that hands an item to the borrower and creates an active loan. |
-| Loan | A record of an item held by a borrower. Status `ACTIVE` (Sprint 1); `RETURNED` and `OVERDUE` from Sprint 2. |
+| Borrow request | A borrower's request for one item (`PENDING`, `FULFILLED`, `REJECTED`, or `CANCELLED`). |
+| Checkout | Custodian action that hands an item to the borrower and creates an active loan with a due date. |
+| Loan | A record of an item held by a borrower (`ACTIVE` or `RETURNED`). |
+| Overdue loan | An `ACTIVE` loan whose `due_at` timestamp is strictly in the past (`now > due_at`), computed on read (`D-24`). |
 | Managing custodian | The custodian recorded in `managed_by` for an item. |
 
 ### State summary
 
-- `Item.status`: `AVAILABLE`, `ON_LOAN` (Sprint 2 adds `MAINTENANCE`, `RETIRED`).
-- `LoanRequest.status`: `PENDING` → `FULFILLED` in Sprint 1 (Sprint 2 adds `APPROVED`, `REJECTED`, `CANCELLED`; checkout then starts from `APPROVED`).
-- `Loan.status`: `ACTIVE` (Sprint 2 adds `RETURNED`; `OVERDUE` is derived or stored according to the Sprint 2 design).
+- `Item.status`: `AVAILABLE` ↔ `MAINTENANCE`; `AVAILABLE` / `MAINTENANCE` → `RETIRED` (terminal); `AVAILABLE` → `ON_LOAN` (checkout); `ON_LOAN` → `AVAILABLE` (return only).
+- `LoanRequest.status`: `PENDING` → `FULFILLED` (checkout) | `REJECTED` (custodian with reason) | `CANCELLED` (owning borrower). (`APPROVED` step removed per `D-22`).
+- `Loan.status`: `ACTIVE` → `RETURNED` (`OVERDUE` is derived on read when `status = ACTIVE` and `now > due_at`, never persisted per `D-24`).
 
 ---
 
 ## 6. Functional requirements (FR)
 
-Sprint column: S1, S2 or S3 = sprint in which the requirement is implemented and verified.
+Sprint column: S1, S2 or S3 = sprint in which the requirement is implemented and verified (`S3 (D2)` = Sprint 3 requirement delivered early for Deliverable 2 checkpoint per `D-27`).
 
 ### 6.1 Authentication and identity
 
@@ -127,10 +131,10 @@ Sprint column: S1, S2 or S3 = sprint in which the requirement is implemented and
 |---|---|---|---|
 | FR-04 | The system shall display the catalog of all items with their asset tag, name, description and availability status. | Borrower, Custodian | S1 |
 | FR-05 | The system shall allow a custodian to add an item to the catalog; the item is assigned to that custodian as managing custodian and starts as `AVAILABLE`. | Custodian | S1 |
-| FR-11 | The system shall allow the managing custodian to edit an item's name and description, and to retire an item that is not currently on loan. | Custodian | S2 |
+| FR-11 | The system shall allow the managing custodian to edit an item's name and description, and to retire (`RETIRED`, terminal) an item that is not currently on loan. | Custodian | S2 |
 | FR-20 | The system shall allow the managing custodian to put an item that is not on loan into `MAINTENANCE` and back to `AVAILABLE`; an item in maintenance cannot be requested or checked out. | Custodian | S2 |
-| FR-15 | The system shall allow users to search the catalog by name or asset tag and to filter by availability status and category. | Borrower, Custodian | S3 |
-| FR-21 | The system shall allow a custodian to assign a category to an item they manage, and shall display the category in the catalog. | Custodian | S3 |
+| FR-15 | The system shall allow users to search the catalog by name or asset tag (`q`) and to filter by status (`AVAILABLE`, `ON_LOAN`, `MAINTENANCE`, `RETIRED`) (and by category once `FR-21` is delivered). | Borrower, Custodian | S3 (D2) |
+| FR-21 | The system shall allow a custodian to assign a category to an item they manage, and shall display and filter by the category in the catalog (completed for final Sprint 3 delivery, 13 Dec). | Custodian | S3 |
 
 ### 6.3 Borrow requests
 
@@ -139,8 +143,8 @@ Sprint column: S1, S2 or S3 = sprint in which the requirement is implemented and
 | FR-06 | The system shall allow a borrower to submit a request for one `AVAILABLE` item, creating a `PENDING` request linked to that borrower. | Borrower | S1 |
 | FR-07 | The system shall allow a borrower to view their own requests and loans with their current status. | Borrower | S1 |
 | FR-08 | The system shall allow a custodian to view the requests concerning the items they manage. | Custodian | S1 |
-| FR-12 | The system shall allow a borrower to cancel their own `PENDING` request. | Borrower | S2 |
-| FR-19 | The system shall allow the managing custodian to approve or reject a `PENDING` request for one of their items; a rejection records a reason visible to the borrower. | Custodian | S2 |
+| FR-12 | The system shall allow a borrower to cancel their own `PENDING` request (`PENDING` → `CANCELLED`, recording `cancelled_at`). | Borrower | S2 |
+| FR-19 | The system shall allow the managing custodian to reject a `PENDING` request for one of their items (`PENDING` → `REJECTED`), recording a mandatory bounded rejection reason and `rejected_at` visible to the borrower. *(Revised per `D-22` / `CHG-01`: separate `APPROVED` step removed.)* | Custodian | S2 |
 
 ### 6.4 Checkout, loans and return
 
@@ -148,15 +152,16 @@ Sprint column: S1, S2 or S3 = sprint in which the requirement is implemented and
 |---|---|---|---|
 | FR-09 | The system shall allow the managing custodian to check out a `PENDING` request, which creates an `ACTIVE` loan, sets the request to `FULFILLED` and sets the item to `ON_LOAN`, as one atomic operation. | Custodian | S1 |
 | FR-17 | The system shall allow a custodian to view the active loans of the items they manage. | Custodian | S1 |
-| FR-10 | The system shall allow the managing custodian to record the return of an item on loan, which closes the loan and sets the item to `AVAILABLE`. | Custodian | S2 |
-| FR-13 | The system shall record a due date when a checkout is made, according to a default loan period defined in the SRS update for Sprint 2. | Custodian, System | S2 |
-| FR-14 | The system shall flag a loan as overdue when the current date passes its due date and the item has not been returned, and shall show overdue loans to the custodian and to the borrower concerned. | System | S2 |
+| FR-10 | The system shall allow the managing custodian to record the return of an item on loan, which closes the loan (`ACTIVE` → `RETURNED`, setting `returned_at`) and sets the item to `AVAILABLE` as one atomic operation. | Custodian | S2 |
+| FR-13 | The system shall record an immutable due date (`due_at`) in UTC when a checkout is made, using a default loan period of **7 days** or a custodian-chosen integer between **1 and 30 days** inclusive (`D-24`, `Q-08`). | Custodian, System | S2 |
+| FR-14 | The system shall compute and flag a loan as overdue on read when `status = ACTIVE` and `now > due_at` (never stored in the database, using an injectable clock in tests), and shall show due dates and overdue status to the managing custodian and to the borrower concerned (`D-24`). | System | S2 |
+| FR-22 | The system shall allow users to search and filter loans by `status`, `overdue`, and query `q` strictly within their authorized scope (own loans for borrowers; managed items' loans for custodians). | Borrower, Custodian | S3 (D2) |
 
 ### 6.5 Reporting
 
 | ID | Requirement | Actor | Sprint |
 |---|---|---|---|
-| FR-16 | The system shall provide a custodian with an inventory summary (counts of available, on-loan and overdue items) and the list of overdue loans for the items they manage. | Custodian | S3 |
+| FR-16 | The system shall provide a custodian with an inventory summary (counts of available, on-loan, maintenance/retired, and overdue items) and the list of overdue loans for the items they manage. | Custodian | S3 |
 
 ### 6.6 Data setup
 
@@ -170,19 +175,24 @@ Sprint column: S1, S2 or S3 = sprint in which the requirement is implemented and
 
 | ID | Rule | Related FR | Sprint | Verification |
 |---|---|---|---|---|
-| BR-01 | An item shall have at most one `ACTIVE` loan at any time. | FR-09 | S1 | Integration test; database constraint |
-| BR-02 | Only an item with status `AVAILABLE` may be requested or checked out. A request or checkout for any other item is rejected with 409 and changes nothing. | FR-06, FR-09 | S1 | Integration test |
-| BR-03 | Only the managing custodian of an item may check it out, and may only see requests and loans of the items they manage. | FR-08, FR-09, FR-17 | S1 | Integration test (role and ownership) |
-| BR-04 | A borrower may only see and act on their own requests and loans. Access to another borrower's record returns 404 and no private data. | FR-07 | S1 | Integration test |
-| BR-05 | Two concurrent checkouts of the same item shall never produce two `ACTIVE` loans: exactly one succeeds and the other is rejected with 409. | FR-09 | S1 | Concurrency integration test |
-| BR-06 | A borrower may not hold two `PENDING` requests for the same item. The second request is rejected with 409. | FR-06 | S1 | Integration test |
-| BR-07 | In Sprint 1, only a `PENDING` request may be checked out, and at most once (from Sprint 2, see BR-13). A `FULFILLED` request cannot be checked out again. | FR-09 | S1 | Integration test |
-| BR-08 | Only the managing custodian may create catalog changes to an item; a custodian cannot modify or add items on behalf of another custodian. | FR-05, FR-11 | S1 (add), S2 (edit) | Integration test |
-| BR-09 | Recording a return closes the loan and makes the item `AVAILABLE`; an item that is not on loan cannot be returned. | FR-10 | S2 | Unit and integration test |
-| BR-10 | A loan is overdue if and only if its due date has passed and it has not been returned. | FR-13, FR-14 | S2 | Unit test with controlled clock |
-| BR-11 | A borrower may only cancel their own request, and only while it is `PENDING`. | FR-12 | S2 | Integration test |
-| BR-12 | A retired item cannot be requested, and an item currently on loan cannot be retired. | FR-11 | S2 | Integration test |
-| BR-13 | From Sprint 2, only the managing custodian may approve or reject a `PENDING` request, and a checkout is only possible from an `APPROVED` request. This changes the precondition of BR-07 through a visible contract revision. | FR-09, FR-19 | S2 | Integration test |
+| BR-01 | An item shall have at most one `ACTIVE` loan at any time. | FR-09 | S1 | Integration test; partial unique database index |
+| BR-02 | Only an item with status `AVAILABLE` may be requested or checked out. A request or checkout for any other item (`ON_LOAN`, `MAINTENANCE`, `RETIRED`) is rejected with `409` and changes nothing. | FR-06, FR-09 | S1 (extended S2) | Integration test |
+| BR-03 | Only the managing custodian of an item may check it out, return it, reject requests for it, or manage it, and may only see requests and loans of the items they manage (`404` outside scope per `D-07`). | FR-08, FR-09, FR-10, FR-17, FR-19 | S1 (extended S2) | Integration test (role and ownership) |
+| BR-04 | A borrower may only see and act on their own requests and loans. Access to another borrower's record returns `404` and no private data. | FR-07, FR-12 | S1 (extended S2) | Integration test |
+| BR-05 | Two concurrent checkouts of the same item shall never produce two `ACTIVE` loans: exactly one succeeds and the other is rejected with `409`. | FR-09 | S1 | Concurrency integration test |
+| BR-06 | A borrower may not hold two `PENDING` requests for the same item. The second request is rejected with `409`. | FR-06 | S1 | Integration test |
+| BR-07 | Only a `PENDING` request may be checked out, and at most once. A `FULFILLED`, `REJECTED`, or `CANCELLED` request cannot be checked out (`409`). *(Revised per `D-22` / `CHG-01`: `PENDING` remains the checkout precondition.)* | FR-09 | S1 (extended S2) | Integration test |
+| BR-08 | Only the managing custodian may create or edit catalog entries for an item; a custodian cannot add, edit, change status, or retire items on behalf of another custodian (`404` outside scope). | FR-05, FR-11, FR-20 | S1 (add), S2 (edit/status) | Integration test |
+| BR-09 | Only an `ACTIVE` loan may be returned; recording a return closes the loan (`RETURNED`) and makes the item `AVAILABLE` atomically. A double return or return of a non-active loan is rejected with `409 LOAN_NOT_ACTIVE` and changes nothing. | FR-10 | S2 | Unit, integration, and concurrency test |
+| BR-10 | A loan is overdue if and only if its status is `ACTIVE` and `now > due_at` (`RETURNED` loans and `now <= due_at` are never overdue). `OVERDUE` is never stored in the database (`D-24`). | FR-13, FR-14 | S2 | Unit test with injectable clock; integration test |
+| BR-11 | A borrower may only cancel their own request, and only while it is `PENDING`; cancelling a non-pending request returns `409` and another borrower's request returns `404`. | FR-12 | S2 | Integration and concurrency test |
+| BR-12 | A `RETIRED` item cannot be requested or checked out (`409`), and an item currently `ON_LOAN` cannot be retired (`409`). | FR-11 | S2 | Integration test |
+| BR-13 | Only the managing custodian may reject a `PENDING` request, and checkout continues directly from `PENDING` without an intermediate `APPROVED` state (`D-22`, `D-25`; revises Sprint 1 v1.1 `BR-13`). | FR-09, FR-19 | S2 | Integration test |
+| BR-14 | After a loan is returned (`ACTIVE` → `RETURNED`), the item becomes `AVAILABLE` and can be requested and checked out again (a historical `RETURNED` loan does not block a new `ACTIVE` loan). | FR-10, FR-06, FR-09 | S2 | Integration test (inter-feature) |
+| BR-15 | At checkout, `dueDays` defaults to `7` when omitted and must be an integer between `1` and `30` inclusive (`422` otherwise). Once created, `due_at` cannot be modified (`Q-08`). | FR-13 | S2 | Integration test (boundaries) |
+| BR-16 | An item currently `ON_LOAN` cannot transition to `MAINTENANCE` or `RETIRED` (`409`); an item in `MAINTENANCE` cannot be requested or checked out (`409`); existing `PENDING` requests on an item moved to `MAINTENANCE`/`RETIRED` remain `PENDING` and fail checkout with `409` (`Q-04`, `Q-05`). | FR-11, FR-20 | S2 | Integration test |
+| BR-17 | `RETIRED` is a terminal item status; transitioning from `RETIRED` to `AVAILABLE` or `MAINTENANCE` is rejected with `409 INVALID_TRANSITION` (`Q-06`). | FR-11 | S2 | Integration test |
+| BR-18 | Rejecting a request requires a non-empty bounded `reason` (`422` if missing, blank, or exceeding max length) and is allowed only while the request is `PENDING` (`409` otherwise). | FR-19 | S2 | Integration test (validation and state) |
 
 ---
 
@@ -192,59 +202,69 @@ Each NFR has a measurable target, a verification method and the sprint that esta
 
 | ID | Category | Requirement and target | Verification | Sprint |
 |---|---|---|---|---|
-| NFR-01 | Security | An unauthenticated request to any protected endpoint is rejected with 401 and the response contains no private data. | Automated API test over every protected endpoint | S1 |
-| NFR-02 | Security | No password is stored in plain text; stored credentials are salted hashes produced by a standard password-hashing algorithm. | Test that the stored value differs from the password and matches the hash format; schema inspection | S1 |
-| NFR-03 | Reliability | All data persists across an application restart; no domain data is held only in process memory. | Integration test: create data, restart application, read data | S1 |
-| NFR-04 | Portability | All configuration (database location, secrets, session settings) is supplied by environment variables; no secret is committed; a `.env.example` documents every variable. | Repository inspection; clean-clone setup run from README | S1 |
+| NFR-01 | Security | An unauthenticated request to any protected endpoint is rejected with `401` and the response contains no private data; disallowed roles receive `403`. | Automated API test over every protected endpoint (S1 + S2 + S3) | S1 (extended S2/S3) |
+| NFR-02 | Security | No password is stored in plain text; stored credentials are salted hashes produced by a standard password-hashing algorithm (`argon2id`). | Test that the stored value differs from the password and matches the hash format; schema inspection | S1 |
+| NFR-03 | Reliability | All data (items, statuses, requests, rejections/cancellations, loans, returns, due dates) persists across an application restart or redeployment; no domain data is held only in process memory. | Integration test / persistence verification across restart & Cloud Run redeploy | S1, Lab 5, S2 |
+| NFR-04 | Portability | All configuration (database location, secrets, session settings) is supplied by environment variables; no secret is committed; a `.env.example` documents every variable. | Repository inspection; `gitleaks` scan; clean-clone setup run from README | S1, Lab 5 |
 | NFR-05 | Security | Error responses do not expose stack traces, SQL errors or internal paths. | API test that triggers errors and inspects the response body | S1 |
-| NFR-06 | Security | A session or token expires after a defined period (default: 60 minutes) and an expired one is rejected with 401. | Test with controlled clock or short expiry in test configuration | S1 |
-| NFR-07 | Usability | Each screen shows a distinct loading, empty and error state, and displays the server's rejection reason in plain language. | UI/E2E test on selected screens | S1 |
-| NFR-08 | Maintainability | Every FR and BR is traceable to a feature, acceptance criterion and test. | Traceability matrix review | S1 (baseline), S2, S3 |
-| NFR-09 | Performance | Listing a catalog of 500 items returns in under 500 ms on the development machine. | Simple timed API test with seeded data | S3 |
-| NFR-10 | Deployability | The application builds and runs from a clean checkout using documented commands only, and is ready for Docker packaging. | README run-through; container build in Lab 5 | S1 (design), Lab 5 |
+| NFR-06 | Security | A session or token expires after a defined period (default: 60 minutes) and an expired one is rejected with `401`. | Test with controlled clock or short expiry in test configuration | S1 |
+| NFR-07 | Usability | Each screen shows a distinct loading, empty and error state, and displays the server's rejection reason in plain language. | UI/E2E test on selected screens | S1 (extended S2/S3) |
+| NFR-08 | Maintainability | Every FR and BR is traceable to a feature, acceptance criterion and test. | Traceability matrix review (`docs/traceability.md`) | S1 (baseline), S2, S3 |
+| NFR-09 | Performance | Listing a catalog of 500 items (including search/filter) returns in under 500 ms on the development machine. | Simple timed API test with seeded data | S3 |
+| NFR-10 | Deployability | The application builds and runs from a clean checkout using documented commands only, and packages into Docker for GCP Cloud Run. | README run-through; container build and CI/CD in Lab 5 | S1 (design), Lab 5 |
 | NFR-11 | Accessibility | Primary text and controls meet WCAG 2.1 AA contrast requirements. | Contrast check on the defined palette | S3 |
+| NFR-12 | Reliability | Automated non-regression: 100% of Sprint 1 backend tests and the Sprint 1 E2E continuity journey pass after every Sprint 2 and Sprint 3 integration without weakening or skipping tests. | Automated CI run (`npm test` + Playwright continuity E2E) on `sprint-2-staging` and `main` | S2, S3 |
+| NFR-13 | Reliability | Concurrency safety for Sprint 2 transitions: simultaneous returns on the same loan and simultaneous checkout vs. cancellation on the same request produce a single winner (`200`/`201`) and `409` for the loser with consistent DB state. | Concurrency integration tests executed against real PostgreSQL | S2 |
+| NFR-14 | Testability | Time-dependent `overdue` evaluation uses an injectable `Clock` abstraction so boundary conditions (`now === dueAt`, `now > dueAt`) are tested deterministically without real-time waiting. | Unit tests with controlled `Clock` | S2 |
+| NFR-15 | Deployability | Release traceability: the application revision deployed on GCP Cloud Run matches the immutable Git release tag/commit and its passing CI run (`test-and-docker` + `deploy.yml`). | Post-deployment verification (`release.sh` digest & smoke test) | S2, S3 |
 
 ---
 
 ## 9. Role and access summary
 
-The complete role/permission matrix is defined in the system-level SDS. The requirements-level summary is:
+The complete role/permission matrix is defined in the system-level SDS (`docs/system-sds.md`). The requirements-level summary is:
 
-| Capability | Anonymous | Borrower | Custodian |
-|---|---|---|---|
-| Log in | Yes | n/a | n/a |
-| View catalog | No | Yes | Yes |
-| Add an item | No | No | Yes (becomes managing custodian) |
-| Request an item | No | Yes (for themselves) | No |
-| View own requests and loans | No | Yes (own only) | No |
-| View requests and loans of managed items | No | No | Yes (managed items only) |
-| Check out a request | No | No | Yes (managed items only) |
+| Capability | Anonymous | Borrower | Custodian | Sprint |
+|---|---|---|---|---|
+| Log in | Yes | n/a | n/a | S1 |
+| View catalog | No (`401`) | Yes | Yes | S1 |
+| Add / edit / set maintenance / retire item | No (`401`) | No (`403`) | Yes (own `managed_by` items only; `404` otherwise) | S1 / S2 |
+| Request an `AVAILABLE` item | No (`401`) | Yes (for themselves) | No (`403`) | S1 |
+| View own requests and loans (with `dueAt` / `overdue`) | No (`401`) | Yes (own only; `404` otherwise) | No (`403`) | S1 / S2 |
+| Cancel own `PENDING` request | No (`401`) | Yes (own only; `404` otherwise) | No (`403`) | S2 |
+| View requests and loans of managed items (with `dueAt` / `overdue`) | No (`401`) | No (`403`) | Yes (managed items only) | S1 / S2 |
+| Check out a `PENDING` request (with `dueDays` 1–30, default 7) | No (`401`) | No (`403`) | Yes (managed items only; `404` otherwise) | S1 / S2 |
+| Reject a `PENDING` request with reason | No (`401`) | No (`403`) | Yes (managed items only; `404` otherwise) | S2 |
+| Record return of an `ACTIVE` loan | No (`401`) | No (`403`) | Yes (managed items only; `404` otherwise) | S2 |
+| Search and filter catalog (`F-11`) | No (`401`) | Yes | Yes | S3 (D2) |
+| Search and filter loans (`F-11`) | No (`401`) | Yes (own loans only) | Yes (managed items' loans only) | S3 (D2) |
+| View inventory summary and overdue report (`F-12`) | No (`401`) | No (`403`) | Yes (managed items only) | S3 |
 
-Response convention (D-07): **401** unauthenticated, **403** role not allowed for the operation, **404** the record exists but is outside the user's scope, **409** conflict with the current state, **422** invalid input.
+Response convention (`D-07`, `Q-09`): **401** unauthenticated, **403** role not allowed for the operation, **404** the record does not exist or is outside the user's scope, **409** conflict with the current state, **422** invalid input.
 
 ---
 
 ## 10. Acceptance and traceability
 
 - Every requirement above has a stable ID and is allocated to a sprint.
-- `docs/features.md` groups requirements into features (F-01 to F-06 for Sprint 1, later features for Sprints 2 and 3).
-- `docs/traceability.md` maps FR/BR/NFR → feature → sprint → acceptance criterion → test.
-- Sprint 1 acceptance criteria and tests are defined in the feature engineering contracts under `docs/sprints/sprint-1/`.
-- Requirements allocated to Sprints 2 and 3 are not yet elaborated into acceptance criteria and executable tests; this is intentional and shown as such in the traceability matrix.
+- `docs/features.md` groups requirements into features (`F-01` to `F-14`).
+- `docs/traceability.md` maps FR/BR/NFR → feature → sprint → acceptance criterion → test → actual test & result.
+- Sprint 1 acceptance criteria and tests (`AC-01`–`AC-55`, `TEST-01`–`TEST-90`) are defined in `docs/sprints/sprint-1/`.
+- Sprint 2 and 3 acceptance criteria and tests continue the numbering from `AC-56` and `TEST-91` in `docs/sprints/sprint-2/` and `docs/sprints/sprint-3/`.
 
 ### Sprint allocation summary
 
 | Sprint | Functional requirements | Business rules | Non-functional requirements |
 |---|---|---|---|
-| S1 | FR-01 to FR-09, FR-17, FR-18 | BR-01 to BR-08 (BR-08 add only) | NFR-01 to NFR-08, NFR-10 (design) |
-| S2 | FR-10 to FR-14, FR-19, FR-20 | BR-08 (edit), BR-09 to BR-13 | NFR-08 (updates) |
-| S3 | FR-15, FR-16, FR-21 | n/a | NFR-09, NFR-11, NFR-08 (final) |
+| S1 | `FR-01` to `FR-09`, `FR-17`, `FR-18` | `BR-01` to `BR-08` (`BR-08` add only) | `NFR-01` to `NFR-08`, `NFR-10` (design) |
+| S2 | `FR-10` to `FR-14`, `FR-19`, `FR-20` | `BR-02`–`BR-04`, `BR-07`–`BR-08` (extensions), `BR-09` to `BR-18` | `NFR-01`, `NFR-03`, `NFR-07`, `NFR-08` (updates), `NFR-12` to `NFR-15` |
+| S3 | `FR-15`, `FR-22` (`D2` checkpoint per `D-27`); `FR-16`, `FR-21` (final delivery) | Scope/ownership inherited from `BR-03`, `BR-04` | `NFR-08` (final), `NFR-09`, `NFR-11`, `NFR-12`, `NFR-15` |
 
 ---
 
 ## 11. Decisions and open questions
 
-Decisions D-01 to D-18 and open questions Q-01 to Q-03 are recorded in `docs/decisions.md`. Q-01 and Q-02 are resolved; requirements that depend on a still-open question are noted in their rows (see A-08).
+Decisions `D-01` to `D-27` and open questions `Q-01` to `Q-09` are recorded in `docs/decisions.md` (v2.0). Open ambiguities `Q-04` to `Q-09` are confirmed in the Sprint 2 feature contracts (`S2-04`, `S2-05`).
 
 ---
 
@@ -254,5 +274,6 @@ Decisions D-01 to D-18 and open questions Q-01 to Q-03 are recorded in `docs/dec
 |---|---|---|---|
 | 1.0 | 03/11/2026 | Initial baseline: FR-01 to FR-18, BR-01 to BR-12, NFR-01 to NFR-11 | Léo |
 | 1.1 | 03/11/2026 | Added FR-19 to FR-21 and BR-13 (approval in Sprint 2, maintenance status, item categories); updated sprint allocation | Léo |
+| 2.0 | 2026-12-05 | Issue S2-03 (#66): aligned Sprint 2/3 specs with decisions D-22 to D-27 (CHG-01, CHG-02); revised FR-11, FR-13, FR-14, FR-15, FR-19, FR-21, BR-07, BR-13 in place; added FR-22, BR-14 to BR-18, and NFR-12 to NFR-15 | Baptiste |
 
 Requirement IDs are stable. A requirement that changes is revised in place with a new row in this history; a requirement that is dropped is marked `Withdrawn`, never renumbered.
