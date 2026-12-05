@@ -3,6 +3,8 @@ import { Role } from "@prisma/client";
 import { authenticate } from "../../middleware/authenticate.js";
 import { requireRole } from "../../middleware/requireRole.js";
 import { validateUuidParam } from "../../middleware/validateUuidParam.js";
+import { validationError } from "../../lib/errors.js";
+import { checkoutSchema } from "./loans.schema.js";
 import * as loansService from "./loans.service.js";
 
 // Mounted on /api/requests
@@ -22,7 +24,7 @@ checkoutRouter.get(
   },
 );
 
-// POST /api/requests/:id/checkout - custodian only (FR-09, BR-03)
+// POST /api/requests/:id/checkout - custodian only (FR-09, BR-03, F-08 dueDays)
 checkoutRouter.post(
   "/:id/checkout",
   authenticate,
@@ -30,7 +32,12 @@ checkoutRouter.post(
   validateUuidParam("id"),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const loan = await loansService.checkoutRequest(req.params.id, req.user!.id);
+      const parsed = checkoutSchema.safeParse(req.body);
+      if (!parsed.success) {
+        throw validationError(parsed.error.errors);
+      }
+      const dueDays = parsed.data?.dueDays ?? 7;
+      const loan = await loansService.checkoutRequest(req.params.id, req.user!.id, dueDays);
       res.status(201).json(loan);
     } catch (err) {
       next(err);

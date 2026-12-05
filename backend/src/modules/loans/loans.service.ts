@@ -1,6 +1,16 @@
 import { ItemStatus, LoanStatus, Prisma, RequestStatus } from "@prisma/client";
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../lib/errors.js";
+import { Clock, systemClock } from "../../lib/clock.js";
+
+const MS_PER_DAY = 86_400_000;
+
+export function isLoanOverdue(
+  loan: { status: LoanStatus; dueAt: Date },
+  now: Date = systemClock.now(),
+): boolean {
+  return loan.status === LoanStatus.ACTIVE && now.getTime() > loan.dueAt.getTime();
+}
 
 export const requestNotFound = () => new AppError(404, "NOT_FOUND", "Request not found");
 export const requestNotPending = () =>
@@ -14,8 +24,13 @@ export const loanNotActive = () =>
 export const invalidItemTransition = () =>
   new AppError(409, "INVALID_TRANSITION", "This item is not currently on loan");
 
-// Atomic checkout (SDS 6.1). Every failure throws, which rolls the transaction back.
-export async function checkoutRequest(requestId: string, custodianId: string) {
+// Atomic checkout (SDS 6.1, F-08). Every failure throws, which rolls the transaction back.
+export async function checkoutRequest(
+  requestId: string,
+  custodianId: string,
+  dueDays = 7,
+  clock: Clock = systemClock,
+) {
   try {
     return await prisma.$transaction(async (tx) => {
       // Scope: the request must concern an item managed by the caller (BR-03, D-07).
@@ -24,10 +39,13 @@ export async function checkoutRequest(requestId: string, custodianId: string) {
       });
       if (!request) throw requestNotFound();
 
+      const checkedOutAt = clock.now();
+      const dueAt = new Date(checkedOutAt.getTime() + dueDays * MS_PER_DAY);
+
       // Conditional updates: the status change itself is the check (BR-07, BR-02).
       const fulfilled = await tx.loanRequest.updateMany({
         where: { id: requestId, status: RequestStatus.PENDING },
-        data: { status: RequestStatus.FULFILLED, fulfilledAt: new Date() },
+        data: { status: RequestStatus.FULFILLED, fulfilledAt: checkedOutAt },
       });
       if (fulfilled.count === 0) throw requestNotPending();
 
@@ -38,13 +56,15 @@ export async function checkoutRequest(requestId: string, custodianId: string) {
       if (onLoan.count === 0) throw itemUnavailable();
 
       // item and borrower are copied from the request, never from the client.
-      return tx.loan.create({
+      const loan = await tx.loan.create({
         data: {
           itemId: request.itemId,
           borrowerId: request.borrowerId,
           requestId: request.id,
           custodianId,
           status: LoanStatus.ACTIVE,
+          checkedOutAt,
+          dueAt,
         },
         select: {
           id: true,
@@ -54,8 +74,14 @@ export async function checkoutRequest(requestId: string, custodianId: string) {
           custodianId: true,
           status: true,
           checkedOutAt: true,
+          dueAt: true,
+          returnedAt: true,
         },
       });
+      return {
+        ...loan,
+        overdue: false,
+      };
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -109,9 +135,10 @@ export async function returnLoan(loanId: string, custodianId: string) {
 const itemSelect = { select: { id: true, assetTag: true, name: true } } as const;
 const borrowerSelect = { select: { id: true, username: true, displayName: true } } as const;
 
-// Borrower view: own ACTIVE loans only (FR-07, BR-04).
-export function listMyLoans(borrowerId: string) {
-  return prisma.loan.findMany({
+// Borrower view: own ACTIVE loans only (FR-07, BR-04, F-08).
+export async function listMyLoans(borrowerId: string, clock: Clock = systemClock) {
+  const now = clock.now();
+  const loans = await prisma.loan.findMany({
     where: { borrowerId, status: LoanStatus.ACTIVE },
     select: {
       id: true,
@@ -120,15 +147,22 @@ export function listMyLoans(borrowerId: string) {
       custodianId: true,
       status: true,
       checkedOutAt: true,
+      dueAt: true,
+      returnedAt: true,
       item: itemSelect,
     },
     orderBy: { checkedOutAt: "desc" },
   });
+  return loans.map((loan) => ({
+    ...loan,
+    overdue: isLoanOverdue(loan, now),
+  }));
 }
 
-// Custodian view: ACTIVE loans on managed items only (FR-17, BR-03).
-export function listManagedLoans(custodianId: string) {
-  return prisma.loan.findMany({
+// Custodian view: ACTIVE loans on managed items only (FR-17, BR-03, F-08).
+export async function listManagedLoans(custodianId: string, clock: Clock = systemClock) {
+  const now = clock.now();
+  const loans = await prisma.loan.findMany({
     where: { status: LoanStatus.ACTIVE, item: { managedBy: custodianId } },
     select: {
       id: true,
@@ -138,11 +172,17 @@ export function listManagedLoans(custodianId: string) {
       custodianId: true,
       status: true,
       checkedOutAt: true,
+      dueAt: true,
+      returnedAt: true,
       borrower: borrowerSelect,
       item: itemSelect,
     },
     orderBy: { checkedOutAt: "desc" },
   });
+  return loans.map((loan) => ({
+    ...loan,
+    overdue: isLoanOverdue(loan, now),
+  }));
 }
 
 // Custodian view: requests on managed items only (FR-08, BR-03).
