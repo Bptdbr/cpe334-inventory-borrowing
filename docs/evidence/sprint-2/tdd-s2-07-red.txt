@@ -1,0 +1,15 @@
+TDD Step 1 (RED) - Issue S2-07 (F-07 Item Return)
+Command: npm run test --workspace=backend -- tests/integration/return.test.ts tests/unit/return.service.test.ts
+
+Test Files  2 failed (2)
+     Tests  9 failed | 1 passed (10)
+Failures:
+- TEST-91: expected 404 to be 200
+- TEST-92: expected 404 to be 200
+- TEST-94: expected 404 to be 403
+- TEST-95: expected 404 to be 401
+- TEST-96: expected 404 to be 422
+- TEST-97: expected [ 404, 404 ] to deeply equal [ 200, 409 ]
+- TEST-98: expected 404 to be 200
+- TEST-100: expected 404 to be 200
+- TEST-99: TypeError: returnLoan is not a function

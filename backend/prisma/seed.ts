@@ -166,6 +166,8 @@ export async function seed() {
     });
 
     // Create active loan
+    const checkedOutAt = new Date();
+    const dueAt = new Date(checkedOutAt.getTime() + 7 * 86_400_000);
     await prisma.loan.create({
       data: {
         itemId: itemOnLoan.id,
@@ -173,6 +175,8 @@ export async function seed() {
         requestId: request.id,
         custodianId: custodian1.id,
         status: LoanStatus.ACTIVE,
+        checkedOutAt,
+        dueAt,
       },
     });
     console.log("Initial active loan created on EQ-001.");

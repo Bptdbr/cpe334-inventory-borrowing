@@ -24,6 +24,7 @@ enum RequestStatus {
 
 enum LoanStatus {
   ACTIVE
+  RETURNED
 }
 
 model User {
@@ -81,6 +82,8 @@ model Loan {
   custodianId  String        @map("custodian_id") @db.Uuid
   status       LoanStatus    @default(ACTIVE)
   checkedOutAt DateTime      @default(now()) @map("checked_out_at") @db.Timestamptz
+  dueAt        DateTime      @default(dbgenerated("(CURRENT_TIMESTAMP + INTERVAL '7 days')")) @map("due_at") @db.Timestamptz
+  returnedAt   DateTime?     @map("returned_at") @db.Timestamptz
 
   item         Item          @relation(fields: [itemId], references: [id], onDelete: Restrict)
   borrower     User          @relation("BorrowerLoans", fields: [borrowerId], references: [id], onDelete: Restrict)
