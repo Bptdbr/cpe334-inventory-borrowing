@@ -5,6 +5,8 @@ on:
     branches:
       - main
       - lab5-staging
+      - sprint-2-staging
+      - sprint-3-staging
   workflow_call:
   workflow_dispatch:
 
