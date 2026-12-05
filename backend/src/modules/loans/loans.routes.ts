@@ -68,3 +68,19 @@ loansRouter.get(
     }
   },
 );
+
+// POST /api/loans/:id/return - custodian only, managed items (FR-10, BR-09)
+loansRouter.post(
+  "/:id/return",
+  authenticate,
+  requireRole(Role.CUSTODIAN),
+  validateUuidParam("id"),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const loan = await loansService.returnLoan(req.params.id, req.user!.id);
+      res.status(200).json(loan);
+    } catch (err) {
+      next(err);
+    }
+  },
+);

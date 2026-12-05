@@ -8,6 +8,11 @@ export const requestNotPending = () =>
 export const itemUnavailable = () => new AppError(409, "ITEM_UNAVAILABLE", "This item is not available");
 export const activeLoanExists = () =>
   new AppError(409, "ACTIVE_LOAN_EXISTS", "An active loan already exists for this item");
+export const loanNotFound = () => new AppError(404, "NOT_FOUND", "Loan not found");
+export const loanNotActive = () =>
+  new AppError(409, "LOAN_NOT_ACTIVE", "This loan is not active");
+export const invalidItemTransition = () =>
+  new AppError(409, "INVALID_TRANSITION", "This item is not currently on loan");
 
 // Atomic checkout (SDS 6.1). Every failure throws, which rolls the transaction back.
 export async function checkoutRequest(requestId: string, custodianId: string) {
@@ -59,6 +64,48 @@ export async function checkoutRequest(requestId: string, custodianId: string) {
     throw error;
   }
 }
+// Atomic item return (F-07, BR-09). Every failure throws, rolling back the transaction.
+export async function returnLoan(loanId: string, custodianId: string) {
+  return prisma.$transaction(async (tx) => {
+    // Scope: the loan must concern an item managed by the caller (BR-03, D-07).
+    const loan = await tx.loan.findFirst({
+      where: { id: loanId, item: { managedBy: custodianId } },
+      select: {
+        id: true,
+        itemId: true,
+        borrowerId: true,
+        requestId: true,
+        custodianId: true,
+        status: true,
+        checkedOutAt: true,
+        dueAt: true,
+      },
+    });
+    if (!loan) throw loanNotFound();
+
+    const returnedAt = new Date();
+    // Conditional update: status = ACTIVE check under row lock protects concurrent returns.
+    const closed = await tx.loan.updateMany({
+      where: { id: loanId, status: LoanStatus.ACTIVE },
+      data: { status: LoanStatus.RETURNED, returnedAt },
+    });
+    if (closed.count === 0) throw loanNotActive();
+
+    const freed = await tx.item.updateMany({
+      where: { id: loan.itemId, status: ItemStatus.ON_LOAN },
+      data: { status: ItemStatus.AVAILABLE },
+    });
+    if (freed.count === 0) throw invalidItemTransition();
+
+    return {
+      ...loan,
+      status: LoanStatus.RETURNED,
+      returnedAt,
+      overdue: false,
+    };
+  });
+}
+
 const itemSelect = { select: { id: true, assetTag: true, name: true } } as const;
 const borrowerSelect = { select: { id: true, username: true, displayName: true } } as const;
 
