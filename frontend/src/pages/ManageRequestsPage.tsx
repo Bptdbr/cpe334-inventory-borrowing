@@ -11,6 +11,7 @@ import type { ManagedRequest } from "../types/domain";
 const CHECKOUT_MESSAGES: Record<string, string> = {
   REQUEST_NOT_PENDING: "This request has already been processed",
   ITEM_UNAVAILABLE: "This item is currently unavailable",
+  VALIDATION_ERROR: "Due days must be a whole number between 1 and 30",
 };
 
 export function ManageRequestsPage() {
@@ -18,13 +19,29 @@ export function ManageRequestsPage() {
   const [success, setSuccess] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [dueDaysMap, setDueDaysMap] = useState<Record<string, string>>({});
+
+  function getDueDays(id: string): string {
+    return dueDaysMap[id] ?? "7";
+  }
 
   async function checkout(r: ManagedRequest) {
     setSuccess(null);
     setFailure(null);
+
+    const raw = getDueDays(r.id).trim();
+    const parsedDays = Number(raw);
+    if (!raw || !Number.isInteger(parsedDays) || parsedDays < 1 || parsedDays > 30) {
+      setFailure(CHECKOUT_MESSAGES.VALIDATION_ERROR);
+      return;
+    }
+
     setBusyId(r.id);
     try {
-      await apiClient(`/api/requests/${r.id}/checkout`, { method: "POST" });
+      await apiClient(`/api/requests/${r.id}/checkout`, {
+        method: "POST",
+        body: JSON.stringify({ dueDays: parsedDays }),
+      });
       setSuccess("Checkout recorded");
     } catch (err) {
       const code = (err as { code?: string }).code ?? "";
@@ -62,15 +79,31 @@ export function ManageRequestsPage() {
                 <td>{formatDate(r.createdAt)}</td>
                 <td>
                   {r.status === "PENDING" && (
-                    <button
-                      type="button"
-                      className="btn btn-primary"
-                      data-testid={`checkout-button-${r.item.assetTag}`}
-                      disabled={busyId === r.id}
-                      onClick={() => void checkout(r)}
-                    >
-                      {busyId === r.id ? "Checking out..." : "Check out"}
-                    </button>
+                    <div className="action-group">
+                      <input
+                        type="number"
+                        min={1}
+                        max={30}
+                        step={1}
+                        aria-label={`Due days for ${r.item.assetTag}`}
+                        className="due-days-input"
+                        data-testid={`due-days-input-${r.item.assetTag}`}
+                        value={getDueDays(r.id)}
+                        disabled={busyId === r.id}
+                        onChange={(e) =>
+                          setDueDaysMap((prev) => ({ ...prev, [r.id]: e.target.value }))
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        data-testid={`checkout-button-${r.item.assetTag}`}
+                        disabled={busyId === r.id}
+                        onClick={() => void checkout(r)}
+                      >
+                        {busyId === r.id ? "Checking out..." : "Check out"}
+                      </button>
+                    </div>
                   )}
                 </td>
               </tr>

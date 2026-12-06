@@ -28,11 +28,31 @@ export function MyRequestsPage() {
         <>
           <h2 className="section-title">My Active Loans</h2>
           <table className="data-table">
-            <thead><tr><th>Asset tag</th><th>Item</th><th>Checked out</th></tr></thead>
+            <thead>
+              <tr>
+                <th>Asset tag</th>
+                <th>Item</th>
+                <th>Checked out</th>
+                <th>Due date</th>
+                <th>Status</th>
+              </tr>
+            </thead>
             <tbody>
               {loans.data!.map((l) => (
                 <tr key={l.id} data-testid={`my-loan-row-${l.item.assetTag}`}>
-                  <td>{l.item.assetTag}</td><td>{l.item.name}</td><td>{formatDate(l.checkedOutAt)}</td>
+                  <td>{l.item.assetTag}</td>
+                  <td>{l.item.name}</td>
+                  <td>{formatDate(l.checkedOutAt)}</td>
+                  <td data-testid={`loan-due-date-${l.item.assetTag}`}>{formatDate(l.dueAt)}</td>
+                  <td>
+                    <StatusBadge status={l.status} />
+                    {l.overdue && (
+                      <StatusBadge
+                        status="OVERDUE"
+                        testId={`loan-overdue-badge-${l.item.assetTag}`}
+                      />
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

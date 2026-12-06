@@ -36,8 +36,11 @@ export interface MyLoan {
   itemId: string;
   requestId: string;
   custodianId: string;
-  status: "ACTIVE";
+  status: "ACTIVE" | "RETURNED";
   checkedOutAt: string;
+  dueAt: string;
+  returnedAt: string | null;
+  overdue: boolean;
   item: ItemRef;
 }
 
@@ -60,8 +63,11 @@ export interface ManagedLoan {
   borrowerId: string;
   requestId: string;
   custodianId: string;
-  status: "ACTIVE";
+  status: "ACTIVE" | "RETURNED";
   checkedOutAt: string;
+  dueAt: string;
+  returnedAt: string | null;
+  overdue: boolean;
   borrower: PersonRef;
   item: ItemRef;
 }
