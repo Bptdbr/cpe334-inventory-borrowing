@@ -1,0 +1,25 @@
+> backend@1.0.0 test
+> vitest run tests/unit/item-lifecycle.schema.test.ts tests/integration/item-lifecycle.test.ts
+
+ RUN  v3.2.7
+
+ ❯ tests/integration/item-lifecycle.test.ts (12 tests | 10 failed)
+   × TEST-127: PATCH name & description -> expected 404 to be 200
+   × TEST-128: PATCH validation boundaries -> expected 404 to be 422
+   ✓ TEST-129: 404 NOT_FOUND (notFoundHandler before route exists)
+   × TEST-130: 401/403 -> expected 404 to be 401
+   × TEST-131: AVAILABLE -> MAINTENANCE -> AVAILABLE -> expected 404 to be 200
+   × TEST-132: AVAILABLE/MAINTENANCE -> RETIRED -> expected 404 to be 200
+   × TEST-133: RETIRED rejects transitions & PATCH -> expected 404 to be 409
+   × TEST-134: ON_LOAN rejects status changes -> expected 404 to be 409
+   × TEST-135: /status validation & no-op -> expected 404 to be 422
+   ✓ TEST-136: borrower cannot request MAINTENANCE/RETIRED (existing BR-02 check)
+   × TEST-137: PENDING request stays PENDING on MAINTENANCE/RETIRED -> expected 404 to be 200
+   × TEST-138: concurrent checkout vs MAINTENANCE -> got (201, 404)
+ ❯ tests/unit/item-lifecycle.schema.test.ts (2 tests | 2 failed)
+   × TEST-128 (unit): updateItemSchema -> TypeError: Cannot read properties of undefined
+   × TEST-135 (unit): updateItemStatusSchema -> TypeError: Cannot read properties of undefined
+
+ Test Files  2 failed (2)
+      Tests  12 failed | 2 passed (14)
+   Duration  6.97s

@@ -1,0 +1,15 @@
+> cpe334-inventory-borrowing@1.0.0 test
+> npm run test --workspace=backend
+
+ ✓ tests/integration/item-lifecycle.test.ts (12 tests) 4315ms
+ ✓ tests/unit/item-lifecycle.schema.test.ts (2 tests) 14ms
+ ... (all 23 test files passed)
+
+ Test Files  23 passed (23)
+      Tests  129 passed (129)
+   Duration  64.17s
+
+> cpe334-inventory-borrowing@1.0.0 build
+> npm run build --workspaces
+> backend@1.0.0 build -> tsc (exit 0)
+> frontend@1.0.0 build -> tsc && vite build (47 modules transformed, built in 2.26s)

@@ -1,19 +1,21 @@
 import { ItemStatus, Prisma } from "@prisma/client";
 import { prisma } from "../../lib/prisma.js";
-import { AppError } from "../../lib/errors.js";
-import { CreateItemInput } from "./catalog.schema.js";
+import { AppError, notFound } from "../../lib/errors.js";
+import { CreateItemInput, UpdateItemInput, UpdateItemStatusInput } from "./catalog.schema.js";
+
+const itemSelect = {
+  id: true,
+  assetTag: true,
+  name: true,
+  description: true,
+  status: true,
+  managedBy: true,
+  createdAt: true,
+} as const;
 
 export async function listItems() {
   return prisma.item.findMany({
-    select: {
-      id: true,
-      assetTag: true,
-      name: true,
-      description: true,
-      status: true,
-      managedBy: true,
-      createdAt: true,
-    },
+    select: itemSelect,
     orderBy: { createdAt: "asc" },
   });
 }
@@ -28,15 +30,7 @@ export async function createItem(input: CreateItemInput, custodianId: string) {
         status: ItemStatus.AVAILABLE,
         managedBy: custodianId,
       },
-      select: {
-        id: true,
-        assetTag: true,
-        name: true,
-        description: true,
-        status: true,
-        managedBy: true,
-        createdAt: true,
-      },
+      select: itemSelect,
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -44,4 +38,92 @@ export async function createItem(input: CreateItemInput, custodianId: string) {
     }
     throw error;
   }
+}
+
+export async function updateItem(itemId: string, input: UpdateItemInput, custodianId: string) {
+  return prisma.$transaction(async (tx) => {
+    // Scope check: item must be managed by the caller (BR-03, BR-08, D-07)
+    const existing = await tx.item.findFirst({
+      where: { id: itemId, managedBy: custodianId },
+      select: { id: true, status: true },
+    });
+    if (!existing) {
+      throw notFound();
+    }
+
+    // RETIRED items are terminal/archived and cannot be edited (Q-06, BR-17)
+    if (existing.status === ItemStatus.RETIRED) {
+      throw new AppError(409, "INVALID_TRANSITION", "Retired items cannot be edited.");
+    }
+
+    const data: { name?: string; description?: string } = {};
+    if (input.name !== undefined) data.name = input.name;
+    if (input.description !== undefined) data.description = input.description;
+
+    const updated = await tx.item.updateMany({
+      where: {
+        id: itemId,
+        managedBy: custodianId,
+        status: { not: ItemStatus.RETIRED },
+      },
+      data,
+    });
+    if (updated.count === 0) {
+      throw new AppError(409, "INVALID_TRANSITION", "Retired items cannot be edited.");
+    }
+
+    return tx.item.findUniqueOrThrow({
+      where: { id: itemId },
+      select: itemSelect,
+    });
+  });
+}
+
+export async function updateItemStatus(
+  itemId: string,
+  targetStatus: UpdateItemStatusInput["status"],
+  custodianId: string,
+) {
+  return prisma.$transaction(async (tx) => {
+    // Scope check: item must be managed by the caller (BR-03, BR-08, D-07)
+    const existing = await tx.item.findFirst({
+      where: { id: itemId, managedBy: custodianId },
+      select: { id: true, status: true },
+    });
+    if (!existing) {
+      throw notFound();
+    }
+
+    // ON_LOAN items cannot change status via /status (BR-12, BR-16)
+    if (existing.status === ItemStatus.ON_LOAN) {
+      throw new AppError(409, "ITEM_ON_LOAN", "An item on loan cannot change status.");
+    }
+
+    // RETIRED is terminal and no-op transitions are forbidden (Q-06, BR-17)
+    if (existing.status === ItemStatus.RETIRED || existing.status === targetStatus) {
+      throw new AppError(409, "INVALID_TRANSITION", "This status transition is not allowed.");
+    }
+
+    // Conditional update prevents racing with a concurrent checkout (AC-83)
+    const updated = await tx.item.updateMany({
+      where: { id: itemId, status: existing.status },
+      data: { status: targetStatus },
+    });
+
+    if (updated.count === 0) {
+      const current = await tx.item.findUnique({
+        where: { id: itemId },
+        select: { status: true },
+      });
+      if (current?.status === ItemStatus.ON_LOAN) {
+        throw new AppError(409, "ITEM_ON_LOAN", "An item on loan cannot change status.");
+      }
+      throw new AppError(409, "INVALID_TRANSITION", "This status transition is not allowed.");
+    }
+
+    return tx.item.findUniqueOrThrow({
+      where: { id: itemId },
+      select: itemSelect,
+    });
+  });
 }
