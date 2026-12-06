@@ -20,6 +20,8 @@ enum ItemStatus {
 enum RequestStatus {
   PENDING
   FULFILLED
+  REJECTED
+  CANCELLED
 }
 
 enum LoanStatus {
@@ -60,16 +62,19 @@ model Item {
 }
 
 model LoanRequest {
-  id          String        @id @default(uuid()) @db.Uuid
-  itemId      String        @map("item_id") @db.Uuid
-  borrowerId  String        @map("borrower_id") @db.Uuid
-  status      RequestStatus @default(PENDING)
-  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz
-  fulfilledAt DateTime?     @map("fulfilled_at") @db.Timestamptz
+  id           String        @id @default(uuid()) @db.Uuid
+  itemId       String        @map("item_id") @db.Uuid
+  borrowerId   String        @map("borrower_id") @db.Uuid
+  status       RequestStatus @default(PENDING)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  fulfilledAt  DateTime?     @map("fulfilled_at") @db.Timestamptz
+  rejectReason String?       @map("reject_reason") @db.VarChar(500)
+  rejectedAt   DateTime?     @map("rejected_at") @db.Timestamptz
+  cancelledAt  DateTime?     @map("cancelled_at") @db.Timestamptz
 
-  item        Item          @relation(fields: [itemId], references: [id], onDelete: Restrict)
-  borrower    User          @relation("BorrowerRequests", fields: [borrowerId], references: [id], onDelete: Restrict)
-  loan        Loan?
+  item         Item          @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  borrower     User          @relation("BorrowerRequests", fields: [borrowerId], references: [id], onDelete: Restrict)
+  loan         Loan?
 
   @@map("loan_requests")
 }
