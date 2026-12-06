@@ -2,6 +2,7 @@ import { ItemStatus, LoanStatus, Prisma, RequestStatus } from "@prisma/client";
 import { prisma } from "../../lib/prisma.js";
 import { AppError } from "../../lib/errors.js";
 import { Clock, systemClock } from "../../lib/clock.js";
+import { ListLoansFilter } from "./loans.schema.js";
 
 const MS_PER_DAY = 86_400_000;
 
@@ -10,6 +11,21 @@ export function isLoanOverdue(
   now: Date = systemClock.now(),
 ): boolean {
   return loan.status === LoanStatus.ACTIVE && now.getTime() > loan.dueAt.getTime();
+}
+
+export function filterLoansByOverdue<T extends { status: LoanStatus; dueAt: Date }>(
+  loans: T[],
+  overdue?: boolean,
+  now: Date = systemClock.now(),
+): Array<T & { overdue: boolean }> {
+  const mapped = loans.map((loan) => ({
+    ...loan,
+    overdue: isLoanOverdue(loan, now),
+  }));
+  if (overdue === undefined) {
+    return mapped;
+  }
+  return mapped.filter((loan) => loan.overdue === overdue);
 }
 
 export const requestNotFound = () => new AppError(404, "NOT_FOUND", "Request not found");
@@ -135,11 +151,28 @@ export async function returnLoan(loanId: string, custodianId: string) {
 const itemSelect = { select: { id: true, assetTag: true, name: true } } as const;
 const borrowerSelect = { select: { id: true, username: true, displayName: true } } as const;
 
-// Borrower view: own ACTIVE loans only (FR-07, BR-04, F-08).
-export async function listMyLoans(borrowerId: string, clock: Clock = systemClock) {
+// Borrower view: own loans within caller scope (FR-07, FR-22, BR-04, F-08, F-11).
+export async function listMyLoans(
+  borrowerId: string,
+  filter: ListLoansFilter = { status: "ACTIVE" },
+  clock: Clock = systemClock,
+) {
   const now = clock.now();
+  const where: Prisma.LoanWhereInput = { borrowerId };
+  if (filter.status !== "ALL") {
+    where.status = filter.status === "RETURNED" ? LoanStatus.RETURNED : LoanStatus.ACTIVE;
+  }
+  if (filter.q) {
+    where.item = {
+      OR: [
+        { name: { contains: filter.q, mode: "insensitive" } },
+        { assetTag: { contains: filter.q, mode: "insensitive" } },
+      ],
+    };
+  }
+
   const loans = await prisma.loan.findMany({
-    where: { borrowerId, status: LoanStatus.ACTIVE },
+    where,
     select: {
       id: true,
       itemId: true,
@@ -153,17 +186,35 @@ export async function listMyLoans(borrowerId: string, clock: Clock = systemClock
     },
     orderBy: { checkedOutAt: "desc" },
   });
-  return loans.map((loan) => ({
-    ...loan,
-    overdue: isLoanOverdue(loan, now),
-  }));
+  return filterLoansByOverdue(loans, filter.overdue, now);
 }
 
-// Custodian view: ACTIVE loans on managed items only (FR-17, BR-03, F-08).
-export async function listManagedLoans(custodianId: string, clock: Clock = systemClock) {
+// Custodian view: loans on managed items only (FR-17, FR-22, BR-03, F-08, F-11).
+export async function listManagedLoans(
+  custodianId: string,
+  filter: ListLoansFilter = { status: "ACTIVE" },
+  clock: Clock = systemClock,
+) {
   const now = clock.now();
+  const where: Prisma.LoanWhereInput = { item: { managedBy: custodianId } };
+  if (filter.status !== "ALL") {
+    where.status = filter.status === "RETURNED" ? LoanStatus.RETURNED : LoanStatus.ACTIVE;
+  }
+  if (filter.q) {
+    where.AND = [
+      {
+        OR: [
+          { item: { name: { contains: filter.q, mode: "insensitive" } } },
+          { item: { assetTag: { contains: filter.q, mode: "insensitive" } } },
+          { borrower: { username: { contains: filter.q, mode: "insensitive" } } },
+          { borrower: { displayName: { contains: filter.q, mode: "insensitive" } } },
+        ],
+      },
+    ];
+  }
+
   const loans = await prisma.loan.findMany({
-    where: { status: LoanStatus.ACTIVE, item: { managedBy: custodianId } },
+    where,
     select: {
       id: true,
       itemId: true,
@@ -179,10 +230,7 @@ export async function listManagedLoans(custodianId: string, clock: Clock = syste
     },
     orderBy: { checkedOutAt: "desc" },
   });
-  return loans.map((loan) => ({
-    ...loan,
-    overdue: isLoanOverdue(loan, now),
-  }));
+  return filterLoansByOverdue(loans, filter.overdue, now);
 }
 
 // Custodian view: requests on managed items only (FR-08, BR-03, F-09).

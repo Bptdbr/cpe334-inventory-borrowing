@@ -4,7 +4,7 @@ import { authenticate } from "../../middleware/authenticate.js";
 import { requireRole } from "../../middleware/requireRole.js";
 import { validateUuidParam } from "../../middleware/validateUuidParam.js";
 import { validationError } from "../../lib/errors.js";
-import { checkoutSchema } from "./loans.schema.js";
+import { checkoutSchema, listLoansQuerySchema } from "./loans.schema.js";
 import * as loansService from "./loans.service.js";
 
 // Mounted on /api/requests
@@ -48,28 +48,36 @@ checkoutRouter.post(
 // Mounted on /api/loans
 export const loansRouter = Router();
 
-// GET /api/loans/mine - borrower only (FR-07, BR-04)
+// GET /api/loans/mine - borrower only (FR-07, FR-22, BR-04)
 loansRouter.get(
   "/mine",
   authenticate,
   requireRole(Role.BORROWER),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      res.status(200).json(await loansService.listMyLoans(req.user!.id));
+      const parsed = listLoansQuerySchema.safeParse(req.query);
+      if (!parsed.success) {
+        throw validationError(parsed.error.errors);
+      }
+      res.status(200).json(await loansService.listMyLoans(req.user!.id, parsed.data));
     } catch (err) {
       next(err);
     }
   },
 );
 
-// GET /api/loans - custodian only, managed items (FR-17, BR-03)
+// GET /api/loans - custodian only, managed items (FR-17, FR-22, BR-03)
 loansRouter.get(
   "/",
   authenticate,
   requireRole(Role.CUSTODIAN),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      res.status(200).json(await loansService.listManagedLoans(req.user!.id));
+      const parsed = listLoansQuerySchema.safeParse(req.query);
+      if (!parsed.success) {
+        throw validationError(parsed.error.errors);
+      }
+      res.status(200).json(await loansService.listManagedLoans(req.user!.id, parsed.data));
     } catch (err) {
       next(err);
     }

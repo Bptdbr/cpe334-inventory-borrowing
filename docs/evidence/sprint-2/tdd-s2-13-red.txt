@@ -1,0 +1,17 @@
+TDD Step 1 (RED) - Issue S2-13 (F-11 Search and Filtering)
+Command: npm run test --workspace=backend -- tests/unit/search-filter.test.ts tests/integration/search-filter.test.ts
+
+Test Files  2 failed (2)
+     Tests  8 failed | 1 passed (9)
+  Duration  12.03s
+
+Failures:
+- TEST-144: expected items array not to include non-matching meter item (query ?q= ignored)
+- TEST-145: expected items array not to include AVAILABLE/ON_LOAN/RETIRED items (query ?status= ignored)
+- TEST-146: expected 200 to be 422 (invalid ?status=INVALID not validated)
+- TEST-147: expected /api/loans/mine?overdue=true to return only overdue loan (query ?overdue= ignored)
+- TEST-148: expected /api/loans?status=ALL&q=<foreignTag> to be [] (query ?q= ignored)
+- TEST-149: expected 200 to be 422 (/api/loans?overdue=maybe not validated)
+- TEST-156: TypeError: parseCatalogFilter is not a function
+- TEST-157: TypeError: filterLoansByOverdue is not a function
+(TEST-150 passed because auth/role middleware already protects those routes)

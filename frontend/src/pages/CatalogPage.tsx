@@ -19,7 +19,17 @@ const STATUS_SUCCESS_MESSAGES: Record<LifecycleTarget, string> = {
 
 export function CatalogPage() {
   const { user } = useAuth();
-  const { data, loading, error, reload } = useApiList<CatalogItem[]>("/api/items");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | ItemStatus>("ALL");
+
+  const queryParams = new URLSearchParams();
+  if (searchQuery.trim()) queryParams.set("q", searchQuery.trim());
+  if (statusFilter !== "ALL") queryParams.set("status", statusFilter);
+  const qs = queryParams.toString();
+  const itemsEndpoint = qs ? `/api/items?${qs}` : "/api/items";
+  const hasActiveFilter = searchQuery.trim().length > 0 || statusFilter !== "ALL";
+
+  const { data, loading, error, reload } = useApiList<CatalogItem[]>(itemsEndpoint);
   const [success, setSuccess] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -186,10 +196,41 @@ export function CatalogPage() {
         </form>
       )}
 
+      <div className="filter-bar" role="search" aria-label="Filter catalog">
+        <div className="filter-field">
+          <label className="form-label" htmlFor="catalog-search-input">Search</label>
+          <input
+            id="catalog-search-input"
+            type="search"
+            className="form-input"
+            placeholder="Search by name or asset tag"
+            data-testid="catalog-search-input"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+        </div>
+        <div className="filter-field">
+          <label className="form-label" htmlFor="catalog-status-filter">Status</label>
+          <select
+            id="catalog-status-filter"
+            className="form-input"
+            data-testid="catalog-status-filter"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as "ALL" | ItemStatus)}
+          >
+            <option value="ALL">ALL</option>
+            <option value="AVAILABLE">AVAILABLE</option>
+            <option value="ON_LOAN">ON_LOAN</option>
+            <option value="MAINTENANCE">MAINTENANCE</option>
+            <option value="RETIRED">RETIRED</option>
+          </select>
+        </div>
+      </div>
+
       {loading && <LoadingState />}
       {!loading && error && <ErrorState message={error} onRetry={() => void reload()} />}
       {!loading && !error && data && data.length === 0 && (
-        <EmptyState message="No items in the catalog" />
+        <EmptyState message={hasActiveFilter ? "No matching items" : "No items in the catalog"} />
       )}
       {!loading && !error && data && data.length > 0 && (
         <table className="data-table" data-testid="catalog-table">

@@ -1,4 +1,32 @@
+import { ItemStatus } from "@prisma/client";
 import { z } from "zod";
+
+const emptyToUndefined = (val: unknown) =>
+  typeof val === "string" && val.trim() === "" ? undefined : val;
+
+export const listItemsQuerySchema = z.object({
+  q: z.preprocess(
+    emptyToUndefined,
+    z.string().trim().max(100, "q cannot exceed 100 characters").optional(),
+  ),
+  status: z.preprocess(
+    emptyToUndefined,
+    z.enum(["AVAILABLE", "ON_LOAN", "MAINTENANCE", "RETIRED"]).optional(),
+  ),
+});
+
+export interface CatalogFilterInput {
+  q?: string;
+  status?: ItemStatus;
+}
+
+export function parseCatalogFilter(query: unknown): CatalogFilterInput {
+  const parsed = listItemsQuerySchema.parse(query);
+  const filter: CatalogFilterInput = {};
+  if (parsed.q !== undefined) filter.q = parsed.q;
+  if (parsed.status !== undefined) filter.status = parsed.status as ItemStatus;
+  return filter;
+}
 
 export const createItemSchema = z.object({
   assetTag: z

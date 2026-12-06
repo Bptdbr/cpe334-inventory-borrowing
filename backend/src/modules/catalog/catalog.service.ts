@@ -1,7 +1,12 @@
 import { ItemStatus, Prisma } from "@prisma/client";
 import { prisma } from "../../lib/prisma.js";
 import { AppError, notFound } from "../../lib/errors.js";
-import { CreateItemInput, UpdateItemInput, UpdateItemStatusInput } from "./catalog.schema.js";
+import {
+  CatalogFilterInput,
+  CreateItemInput,
+  UpdateItemInput,
+  UpdateItemStatusInput,
+} from "./catalog.schema.js";
 
 const itemSelect = {
   id: true,
@@ -13,8 +18,20 @@ const itemSelect = {
   createdAt: true,
 } as const;
 
-export async function listItems() {
+export async function listItems(filter: CatalogFilterInput = {}) {
+  const where: Prisma.ItemWhereInput = {};
+  if (filter.status) {
+    where.status = filter.status;
+  }
+  if (filter.q) {
+    where.OR = [
+      { name: { contains: filter.q, mode: "insensitive" } },
+      { assetTag: { contains: filter.q, mode: "insensitive" } },
+    ];
+  }
+
   return prisma.item.findMany({
+    where,
     select: itemSelect,
     orderBy: { createdAt: "asc" },
   });

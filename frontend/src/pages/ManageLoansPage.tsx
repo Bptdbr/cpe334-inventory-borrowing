@@ -6,6 +6,12 @@ import { EmptyState } from "../components/common/EmptyState";
 import { ErrorState } from "../components/common/ErrorState";
 import { StatusBadge } from "../components/common/StatusBadge";
 import { Feedback } from "../components/common/Feedback";
+import {
+  LoansFilterBar,
+  LoansFilterState,
+  buildLoansEndpoint,
+  hasActiveLoanFilter,
+} from "../components/common/LoansFilterBar";
 import type { ManagedLoan } from "../types/domain";
 
 const RETURN_MESSAGES: Record<string, string> = {
@@ -13,7 +19,13 @@ const RETURN_MESSAGES: Record<string, string> = {
 };
 
 export function ManageLoansPage() {
-  const { data, loading, error, reload } = useApiList<ManagedLoan[]>("/api/loans");
+  const [filter, setFilter] = useState<LoansFilterState>({
+    q: "",
+    status: "ACTIVE",
+    overdueOnly: false,
+  });
+  const endpoint = buildLoansEndpoint("/api/loans", filter);
+  const { data, loading, error, reload } = useApiList<ManagedLoan[]>(endpoint);
   const [success, setSuccess] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -34,18 +46,28 @@ export function ManageLoansPage() {
     }
   }
 
+  const isFiltered = hasActiveLoanFilter(filter);
+
   return (
     <div className="page-container" data-testid="manage-loans-page">
       <header className="page-header">
         <h1 className="page-title">Active Loans</h1>
-        <p className="page-description">Monitor active loans for equipment items you manage.</p>
+        <p className="page-description">Monitor and filter loans for equipment items you manage.</p>
       </header>
 
       <Feedback success={success} error={failure} />
 
+      <LoansFilterBar
+        filter={filter}
+        onChange={setFilter}
+        searchPlaceholder="Search item, asset tag, or borrower"
+      />
+
       {loading && <LoadingState />}
       {!loading && error && <ErrorState message={error} onRetry={() => void reload()} />}
-      {!loading && !error && data && data.length === 0 && <EmptyState message="No active loans" />}
+      {!loading && !error && data && data.length === 0 && (
+        <EmptyState message={isFiltered ? "No matching loans" : "No active loans"} />
+      )}
       {!loading && !error && data && data.length > 0 && (
         <table className="data-table">
           <thead>
