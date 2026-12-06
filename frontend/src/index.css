@@ -39,7 +39,7 @@ a:hover {
   color: var(--color-primary-hover);
 }
 
-a:focus, button:focus, input:focus {
+a:focus, button:focus, input:focus, select:focus {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -371,8 +371,21 @@ a:focus, button:focus, input:focus {
 .data-table th, .data-table td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid #ddd; }
 .status-badge { display: inline-block; padding: 0.1rem 0.5rem; border: 1px solid currentColor; border-radius: 4px; font-size: 0.8rem; font-weight: 600; }
 .status-available, .status-fulfilled, .status-active { color: #1a7f37; }
-.status-pending { color: #9a6700; }
-.status-on_loan { color: #cf222e; }
+.status-pending, .status-maintenance { color: #9a6700; }
+.status-on_loan, .status-rejected { color: #cf222e; }
+.status-overdue { color: #991b1b; background-color: #fef2f2; margin-left: 0.35rem; }
+.status-returned, .status-cancelled, .status-retired { color: #475569; }
 .alert-success { background: #e6f4ea; color: #1a7f37; border: 1px solid #1a7f37; }
 .section-title { margin-top: 1.5rem; }
 .inline-form { display: grid; gap: 0.5rem; max-width: 28rem; margin: 1rem 0; }
+.action-group { display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.action-stack { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
+.inline-panel { padding: 0.65rem 0.75rem; border: 1px solid var(--color-border); border-radius: 6px; background-color: #f8fafc; display: grid; gap: 0.5rem; min-width: 16rem; }
+.reject-reason-line { margin-top: 0.25rem; font-size: 0.85rem; }
+.confirm-text { font-size: 0.9rem; font-weight: 600; color: var(--color-error); }
+.btn-danger { background-color: #b91c1c; color: #ffffff; }
+.btn-danger:hover:not(:disabled) { background-color: #991b1b; }
+.due-days-input { width: 4.5rem; padding: 0.35rem 0.5rem; border: 1px solid var(--color-border); border-radius: 6px; font-size: 0.9rem; }
+.filter-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; margin: 1rem 0; padding: 0.75rem 1rem; background-color: #f8fafc; border: 1px solid var(--color-border); border-radius: 6px; }
+.filter-field { display: flex; flex-direction: column; min-width: 12rem; flex: 1 1 12rem; }
+.filter-checkbox { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 500; font-size: 0.95rem; padding-bottom: 0.55rem; cursor: pointer; }

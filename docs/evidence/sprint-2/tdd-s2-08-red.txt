@@ -1,0 +1,12 @@
+TDD Step 1 (RED) - Issue S2-08 (F-08 Due Date and Overdue)
+Command: npm run test --workspace=backend -- tests/unit/overdue.test.ts tests/integration/due-date-overdue.test.ts
+
+Test Files  2 failed (2)
+     Tests  6 failed | 1 passed (7)
+Failures:
+- TEST-102: expected undefined to be null (returnedAt/overdue/dueAt missing in checkout response)
+- TEST-103: expected NaN to be 86400000 (dueDays ignored, dueAt not returned)
+- TEST-104: expected 201 to be 422 (invalid dueDays not rejected)
+- TEST-107: overdue and returnedAt missing in GET /api/loans and GET /api/loans/mine
+- TEST-105: TypeError: isLoanOverdue is not a function
+- TEST-106: TypeError: isLoanOverdue is not a function

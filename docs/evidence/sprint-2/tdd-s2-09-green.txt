@@ -1,0 +1,15 @@
+> cpe334-inventory-borrowing@1.0.0 test
+> npm run test --workspace=backend
+
+ ✓ tests/integration/request-reject-cancel.test.ts (12 tests) 4103ms
+ ✓ tests/unit/request-reject.schema.test.ts (1 test) 15ms
+ ... (all 21 test files passed)
+
+ Test Files  21 passed (21)
+      Tests  115 passed (115)
+   Duration  58.74s
+
+> cpe334-inventory-borrowing@1.0.0 build
+> npm run build --workspaces
+> backend@1.0.0 build -> tsc (exit 0)
+> frontend@1.0.0 build -> tsc && vite build (47 modules transformed, built in 2.04s)

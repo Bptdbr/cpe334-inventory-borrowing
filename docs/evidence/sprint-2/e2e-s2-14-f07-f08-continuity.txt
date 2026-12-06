@@ -1,0 +1,45 @@
+# S2-14 (Léo scope) — F-07, F-08 & Sprint 1 Continuity Playwright E2E + Regression Output
+# Date: 2026-12-06
+# Branch: test/S2-14-e2e-f07-f08-continuity
+
+## 1. Build (`npm run build`)
+> backend@1.0.0 build -> tsc (exit 0)
+> frontend@1.0.0 build -> tsc && vite build (48 modules transformed, built in 1.98s, exit 0)
+
+## 2. Playwright E2E (`npm run test:e2e`)
+Running 25 tests using 1 worker
+
+  ok  1 [chromium] > e2e\auth-shell.spec.ts:4:3 > unauthenticated user is redirected to /login (354ms)
+  ok  2 [chromium] > e2e\auth-shell.spec.ts:10:3 > login form has visible labels and client validation (341ms)
+  ok  3 [chromium] > e2e\auth-shell.spec.ts:23:3 > invalid credentials show generic rejection message (FR-01, AC-02) (679ms)
+  ok  4 [chromium] > e2e\auth-shell.spec.ts:37:3 > borrower can log in, view role navigation, and log out (AC-09, TEST-15) (1.0s)
+  ok  5 [chromium] > e2e\auth-shell.spec.ts:84:3 > custodian sees custodian navigation entries and cannot see borrower entries (610ms)
+  ok  6 [chromium] > e2e\domain.spec.ts:5:3 > TEST-73: custodian checks out a request, loan appears for both roles (AC-46) (2.7s)
+  ok  7 [chromium] > e2e\domain.spec.ts:27:3 > TEST-87: borrower sees own data on /my and is forbidden on /manage/requests (AC-55) (1.1s)
+  ok  8 [chromium] > e2e\domain.spec.ts:40:3 > TEST-88: custodian sees only managed items and is forbidden on /my (AC-55) (1.4s)
+  ok  9 [chromium] > e2e\domain.spec.ts:59:3 > TEST-89: borrower requests an available item; an unavailable item cannot be requested (AC-29, AC-30) (1.4s)
+  ok 10 [chromium] > e2e\domain.spec.ts:78:3 > TEST-90: checkout of an already processed request shows the 409 message and refreshes (AC-40) (1.1s)
+  ok 11 [chromium] > e2e\f07-loan-return.spec.ts:23:3 > TEST-101: custodian returns an active loan on /manage/loans and item becomes AVAILABLE on /items (1.1s)
+  ok 12 [chromium] > e2e\f07-loan-return.spec.ts:45:3 > TEST-100 (E2E): custodian can return an overdue active loan and item becomes AVAILABLE (1.1s)
+  ok 13 [chromium] > e2e\f08-due-date-overdue.spec.ts:23:3 > TEST-109: custodian sets dueDays=10 at checkout; due date renders on /manage/loans and /my (1.8s)
+  ok 14 [chromium] > e2e\f08-due-date-overdue.spec.ts:63:3 > TEST-110: active loan with past dueAt shows OVERDUE badge on both /manage/loans and /my (1.6s)
+  ok 15 [chromium] > e2e\f09-request-reject-cancel.spec.ts:5:3 > TEST-124: custodian rejects a pending request with a reason and borrower sees REJECTED + reason on /my (1.6s)
+  ok 16 [chromium] > e2e\f09-request-reject-cancel.spec.ts:39:3 > TEST-125: borrower cancels a pending request on /my and status persists as CANCELLED (1.3s)
+  ok 17 [chromium] > e2e\f09-request-reject-cancel.spec.ts:62:3 > TEST-126: submitting blank rejection reason shows validation error and keeps request PENDING (1.1s)
+  ok 18 [chromium] > e2e\f10-item-lifecycle.spec.ts:21:3 > TEST-139: custodian edits a managed item's name and description and changes persist across reload (1.1s)
+  ok 19 [chromium] > e2e\f10-item-lifecycle.spec.ts:45:3 > TEST-140: custodian toggles item AVAILABLE -> MAINTENANCE -> AVAILABLE across reload (1.2s)
+  ok 20 [chromium] > e2e\f10-item-lifecycle.spec.ts:69:3 > TEST-141: custodian cancels retire confirmation first, then confirms permanent retirement to RETIRED (1.2s)
+  ok 21 [chromium] > e2e\f10-item-lifecycle.spec.ts:99:3 > TEST-142: borrower sees MAINTENANCE and RETIRED badges with Request disabled (1.2s)
+  ok 22 [chromium] > e2e\f10-item-lifecycle.spec.ts:117:3 > TEST-143: custodian does not see edit or lifecycle controls on items managed by another custodian (690ms)
+  ok 23 [chromium] > e2e\search-filter.spec.ts:5:3 > TEST-151: search by text and filter by status on /items, with empty match state (1.2s)
+  ok 24 [chromium] > e2e\search-filter.spec.ts:29:3 > TEST-152: filter loans on /manage/loans and /my with Overdue only toggle and search (1.0s)
+  ok 25 [chromium] > e2e\sprint1-continuity.spec.ts:5:3 > full Sprint 1 -> Sprint 2 lifecycle: request -> checkout -> consult -> return -> re-request by second borrower (3.0s)
+
+  25 passed (42.2s)
+
+Cleanup (`npm run e2e:cleanup --workspace=backend`): Removed 10 loans, 18 requests, 24 items (E2E-*).
+
+## 3. Unit & Integration Regression (`npm test`)
+Test Files  25 passed (25)
+     Tests  138 passed (138)
+  Duration  42.48s

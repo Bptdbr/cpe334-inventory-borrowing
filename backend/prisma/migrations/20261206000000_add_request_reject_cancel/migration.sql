@@ -1,0 +1,6 @@
+ALTER TYPE "RequestStatus" ADD VALUE IF NOT EXISTS 'REJECTED';
+ALTER TYPE "RequestStatus" ADD VALUE IF NOT EXISTS 'CANCELLED';
+
+ALTER TABLE "loan_requests" ADD COLUMN "reject_reason" VARCHAR(500);
+ALTER TABLE "loan_requests" ADD COLUMN "rejected_at" TIMESTAMPTZ;
+ALTER TABLE "loan_requests" ADD COLUMN "cancelled_at" TIMESTAMPTZ;
