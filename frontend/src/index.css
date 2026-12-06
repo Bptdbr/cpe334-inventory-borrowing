@@ -373,6 +373,10 @@ a:focus, button:focus, input:focus {
 .status-available, .status-fulfilled, .status-active { color: #1a7f37; }
 .status-pending { color: #9a6700; }
 .status-on_loan { color: #cf222e; }
+.status-overdue { color: #991b1b; background-color: #fef2f2; margin-left: 0.35rem; }
+.status-returned { color: #475569; }
 .alert-success { background: #e6f4ea; color: #1a7f37; border: 1px solid #1a7f37; }
 .section-title { margin-top: 1.5rem; }
 .inline-form { display: grid; gap: 0.5rem; max-width: 28rem; margin: 1rem 0; }
+.action-group { display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.due-days-input { width: 4.5rem; padding: 0.35rem 0.5rem; border: 1px solid var(--color-border); border-radius: 6px; font-size: 0.9rem; }
