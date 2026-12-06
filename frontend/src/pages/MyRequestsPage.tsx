@@ -1,18 +1,46 @@
-import { useApiList, formatDate } from "../hooks/useApiList";
+import { useState } from "react";
+import { apiClient } from "../api/client";
+import { errorMessage, formatDate, useApiList } from "../hooks/useApiList";
 import { LoadingState } from "../components/common/LoadingState";
 import { EmptyState } from "../components/common/EmptyState";
 import { ErrorState } from "../components/common/ErrorState";
 import { StatusBadge } from "../components/common/StatusBadge";
+import { Feedback } from "../components/common/Feedback";
 import type { MyLoan, MyRequest } from "../types/domain";
+
+const CANCEL_MESSAGES: Record<string, string> = {
+  REQUEST_NOT_PENDING: "This request has already been processed",
+};
 
 export function MyRequestsPage() {
   const loans = useApiList<MyLoan[]>("/api/loans/mine");
   const requests = useApiList<MyRequest[]>("/api/requests/mine");
+  const [success, setSuccess] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   const loading = loans.loading || requests.loading;
   const error = loans.error ?? requests.error;
-  const reload = () => { void loans.reload(); void requests.reload(); };
+  const reload = async () => {
+    await Promise.all([loans.reload(), requests.reload()]);
+  };
   const empty = !!loans.data && !!requests.data && loans.data.length === 0 && requests.data.length === 0;
+
+  async function cancelRequest(r: MyRequest) {
+    setSuccess(null);
+    setFailure(null);
+    setBusyId(r.id);
+    try {
+      await apiClient(`/api/requests/${r.id}/cancel`, { method: "POST" });
+      setSuccess("Request cancelled");
+    } catch (err) {
+      const code = (err as { code?: string }).code ?? "";
+      setFailure(CANCEL_MESSAGES[code] ?? errorMessage(err));
+    } finally {
+      setBusyId(null);
+      await reload();
+    }
+  }
 
   return (
     <div className="page-container" data-testid="my-requests-page">
@@ -21,8 +49,10 @@ export function MyRequestsPage() {
         <p className="page-description">Track your equipment requests and current active loans.</p>
       </header>
 
+      <Feedback success={success} error={failure} />
+
       {loading && <LoadingState />}
-      {!loading && error && <ErrorState message={error} onRetry={reload} />}
+      {!loading && error && <ErrorState message={error} onRetry={() => void reload()} />}
       {!loading && !error && empty && <EmptyState message="No requests or loans yet" />}
       {!loading && !error && !empty && (
         <>
@@ -59,13 +89,43 @@ export function MyRequestsPage() {
           </table>
           <h2 className="section-title">My Requests</h2>
           <table className="data-table">
-            <thead><tr><th>Asset tag</th><th>Item</th><th>Status</th><th>Created</th></tr></thead>
+            <thead>
+              <tr>
+                <th>Asset tag</th>
+                <th>Item</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Action</th>
+              </tr>
+            </thead>
             <tbody>
               {requests.data!.map((r) => (
                 <tr key={r.id} data-testid={`my-request-row-${r.item.assetTag}`}>
-                  <td>{r.item.assetTag}</td><td>{r.item.name}</td>
-                  <td><StatusBadge status={r.status} testId={`request-status-${r.item.assetTag}`} /></td>
+                  <td>{r.item.assetTag}</td>
+                  <td>{r.item.name}</td>
+                  <td>
+                    <StatusBadge status={r.status} testId={`request-status-${r.item.assetTag}`} />
+                    {r.status === "REJECTED" && r.rejectReason && (
+                      <div className="reject-reason-line">
+                        <span className="text-muted">Reason: </span>
+                        <span data-testid={`request-reject-reason-${r.item.assetTag}`}>{r.rejectReason}</span>
+                      </div>
+                    )}
+                  </td>
                   <td>{formatDate(r.createdAt)}</td>
+                  <td>
+                    {r.status === "PENDING" && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        data-testid={`cancel-request-button-${r.item.assetTag}`}
+                        disabled={busyId === r.id}
+                        onClick={() => void cancelRequest(r)}
+                      >
+                        {busyId === r.id ? "Cancelling..." : "Cancel"}
+                      </button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

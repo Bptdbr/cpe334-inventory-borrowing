@@ -1,5 +1,5 @@
-export type ItemStatus = "AVAILABLE" | "ON_LOAN";
-export type RequestStatus = "PENDING" | "FULFILLED";
+export type ItemStatus = "AVAILABLE" | "ON_LOAN" | "MAINTENANCE" | "RETIRED";
+export type RequestStatus = "PENDING" | "FULFILLED" | "REJECTED" | "CANCELLED";
 
 export interface ItemRef {
   id: string;
@@ -27,6 +27,9 @@ export interface MyRequest {
   status: RequestStatus;
   createdAt: string;
   fulfilledAt: string | null;
+  rejectReason: string | null;
+  rejectedAt: string | null;
+  cancelledAt: string | null;
   item: ItemRef;
 }
 
@@ -52,6 +55,9 @@ export interface ManagedRequest {
   status: RequestStatus;
   createdAt: string;
   fulfilledAt: string | null;
+  rejectReason: string | null;
+  rejectedAt: string | null;
+  cancelledAt: string | null;
   borrower: PersonRef;
   item: ItemRef;
 }
