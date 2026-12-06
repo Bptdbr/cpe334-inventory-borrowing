@@ -39,7 +39,7 @@ a:hover {
   color: var(--color-primary-hover);
 }
 
-a:focus, button:focus, input:focus {
+a:focus, button:focus, input:focus, select:focus {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -386,3 +386,6 @@ a:focus, button:focus, input:focus {
 .btn-danger { background-color: #b91c1c; color: #ffffff; }
 .btn-danger:hover:not(:disabled) { background-color: #991b1b; }
 .due-days-input { width: 4.5rem; padding: 0.35rem 0.5rem; border: 1px solid var(--color-border); border-radius: 6px; font-size: 0.9rem; }
+.filter-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; margin: 1rem 0; padding: 0.75rem 1rem; background-color: #f8fafc; border: 1px solid var(--color-border); border-radius: 6px; }
+.filter-field { display: flex; flex-direction: column; min-width: 12rem; flex: 1 1 12rem; }
+.filter-checkbox { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 500; font-size: 0.95rem; padding-bottom: 0.55rem; cursor: pointer; }

@@ -1,0 +1,12 @@
+TDD Step 2 (GREEN) - Issue S2-13 (F-11 Search and Filtering)
+Red commit: 75705de
+Commands:
+1) npm test
+   Test Files  25 passed (25)
+        Tests  138 passed (138)
+     Duration  126.12s
+2) npm run build
+   backend tsc: exit code 0
+   frontend tsc && vite build: 48 modules transformed, exit code 0
+3) npm run test:e2e (after db:seed:e2e)
+   12 passed (1.2m) — auth-shell.spec.ts (5), domain.spec.ts (5), search-filter.spec.ts (2: TEST-151, TEST-152)

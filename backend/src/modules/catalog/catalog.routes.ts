@@ -6,6 +6,7 @@ import { validateUuidParam } from "../../middleware/validateUuidParam.js";
 import { validationError } from "../../lib/errors.js";
 import {
   createItemSchema,
+  listItemsQuerySchema,
   updateItemSchema,
   updateItemStatusSchema,
 } from "./catalog.schema.js";
@@ -13,10 +14,15 @@ import * as catalogService from "./catalog.service.js";
 
 export const catalogRouter = Router();
 
-// GET /api/items - open to all authenticated users (Borrowers and Custodians, D-08)
-catalogRouter.get("/", authenticate, async (_req: Request, res: Response, next: NextFunction) => {
+// GET /api/items - open to all authenticated users (Borrowers and Custodians, D-08, F-11)
+catalogRouter.get("/", authenticate, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const items = await catalogService.listItems();
+    const parsed = listItemsQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      throw validationError(parsed.error.errors);
+    }
+
+    const items = await catalogService.listItems(parsed.data);
     res.status(200).json(items);
   } catch (err) {
     next(err);
