@@ -1,0 +1,40 @@
+# S2-14 (Baptiste scope) — F-09 & F-10 Playwright E2E + Regression Output
+# Date: 2026-12-06
+# Branch: test/S2-14-e2e-f09-f10
+
+## 1. Build (`npm run build`)
+> backend@1.0.0 build -> tsc (exit 0)
+> frontend@1.0.0 build -> tsc && vite build (48 modules transformed, exit 0)
+
+## 2. Playwright E2E (`npm run test:e2e`)
+Running 20 tests using 1 worker
+
+  ok  1 [chromium] > e2e\auth-shell.spec.ts:4:3 > UI Auth and Application Shell (Issue 13 / SYS-02, F-01, F-02) > unauthenticated user is redirected to /login (452ms)
+  ok  2 [chromium] > e2e\auth-shell.spec.ts:10:3 > UI Auth and Application Shell (Issue 13 / SYS-02, F-01, F-02) > login form has visible labels and client validation (370ms)
+  ok  3 [chromium] > e2e\auth-shell.spec.ts:23:3 > UI Auth and Application Shell (Issue 13 / SYS-02, F-01, F-02) > invalid credentials show generic rejection message (FR-01, AC-02) (703ms)
+  ok  4 [chromium] > e2e\auth-shell.spec.ts:37:3 > UI Auth and Application Shell (Issue 13 / SYS-02, F-01, F-02) > borrower can log in, view role navigation, and log out (AC-09, TEST-15) (861ms)
+  ok  5 [chromium] > e2e\auth-shell.spec.ts:84:3 > UI Auth and Application Shell (Issue 13 / SYS-02, F-01, F-02) > custodian sees custodian navigation entries and cannot see borrower entries (718ms)
+  ok  6 [chromium] > e2e\domain.spec.ts:5:3 > Domain journeys (Issue 14, F-03 to F-06) > TEST-73: custodian checks out a request, loan appears for both roles (AC-46) (1.6s)
+  ok  7 [chromium] > e2e\domain.spec.ts:27:3 > Domain journeys (Issue 14, F-03 to F-06) > TEST-87: borrower sees own data on /my and is forbidden on /manage/requests (AC-55) (993ms)
+  ok  8 [chromium] > e2e\domain.spec.ts:40:3 > Domain journeys (Issue 14, F-03 to F-06) > TEST-88: custodian sees only managed items and is forbidden on /my (AC-55) (1.2s)
+  ok  9 [chromium] > e2e\domain.spec.ts:59:3 > Domain journeys (Issue 14, F-03 to F-06) > TEST-89: borrower requests an available item; an unavailable item cannot be requested (AC-29, AC-30) (1.3s)
+  ok 10 [chromium] > e2e\domain.spec.ts:78:3 > Domain journeys (Issue 14, F-03 to F-06) > TEST-90: checkout of an already processed request shows the 409 message and refreshes (AC-40) (1.1s)
+  ok 11 [chromium] > e2e\f09-request-reject-cancel.spec.ts:5:3 > Request rejection and cancellation (Issue S2-14, F-09, AC-76) > TEST-124: custodian rejects a pending request with a reason and borrower sees REJECTED + reason on /my (1.4s)
+  ok 12 [chromium] > e2e\f09-request-reject-cancel.spec.ts:39:3 > Request rejection and cancellation (Issue S2-14, F-09, AC-76) > TEST-125: borrower cancels a pending request on /my and status persists as CANCELLED (1.1s)
+  ok 13 [chromium] > e2e\f09-request-reject-cancel.spec.ts:62:3 > Request rejection and cancellation (Issue S2-14, F-09, AC-76) > TEST-126: submitting blank rejection reason shows validation error and keeps request PENDING (989ms)
+  ok 14 [chromium] > e2e\f10-item-lifecycle.spec.ts:21:3 > Item lifecycle and catalog editing (Issue S2-14, F-10, AC-78, AC-84) > TEST-139: custodian edits a managed item's name and description and changes persist across reload (976ms)
+  ok 15 [chromium] > e2e\f10-item-lifecycle.spec.ts:45:3 > Item lifecycle and catalog editing (Issue S2-14, F-10, AC-78, AC-84) > TEST-140: custodian toggles item AVAILABLE -> MAINTENANCE -> AVAILABLE across reload (1.2s)
+  ok 16 [chromium] > e2e\f10-item-lifecycle.spec.ts:69:3 > Item lifecycle and catalog editing (Issue S2-14, F-10, AC-78, AC-84) > TEST-141: custodian cancels retire confirmation first, then confirms permanent retirement to RETIRED (975ms)
+  ok 17 [chromium] > e2e\f10-item-lifecycle.spec.ts:99:3 > Item lifecycle and catalog editing (Issue S2-14, F-10, AC-78, AC-84) > TEST-142: borrower sees MAINTENANCE and RETIRED badges with Request disabled (864ms)
+  ok 18 [chromium] > e2e\f10-item-lifecycle.spec.ts:117:3 > Item lifecycle and catalog editing (Issue S2-14, F-10, AC-78, AC-84) > TEST-143: custodian does not see edit or lifecycle controls on items managed by another custodian (600ms)
+  ok 19 [chromium] > e2e\search-filter.spec.ts:5:3 > Search and filtering (Issue S2-13, F-11, AC-89) > TEST-151: search by text and filter by status on /items, with empty match state (1.1s)
+  ok 20 [chromium] > e2e\search-filter.spec.ts:29:3 > Search and filtering (Issue S2-13, F-11, AC-89) > TEST-152: filter loans on /manage/loans and /my with Overdue only toggle and search (1.0s)
+
+  20 passed (26.1s)
+
+Cleanup (`npm run e2e:cleanup --workspace=backend`): Removed 5 loans, 12 requests, 19 items (E2E-*).
+
+## 3. Unit & Integration Regression (`npm test`)
+Test Files  25 passed (25)
+     Tests  138 passed (138)
+  Duration  46.29s
