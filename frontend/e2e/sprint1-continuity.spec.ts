@@ -21,6 +21,7 @@ test.describe("Sprint 1 continuity regression flow (Issue S2-14)", () => {
 
     // 2. Custodian1 checks out the request with default dueDays=7 (F-05, F-08)
     await page.getByTestId("logout-button").click();
+    await expect(page).toHaveURL(/\/login/);
     await loginUi(page, "custodian1");
     await page.goto("/manage/requests");
     await expect(page.getByTestId(`manage-request-row-${item.assetTag}`)).toBeVisible();
@@ -35,6 +36,7 @@ test.describe("Sprint 1 continuity regression flow (Issue S2-14)", () => {
 
     // 3. Borrower1 sees active loan on /my and ON_LOAN on /items
     await page.getByTestId("logout-button").click();
+    await expect(page).toHaveURL(/\/login/);
     await loginUi(page, "borrower1");
     await page.goto("/my");
     await expect(page.getByTestId(`my-loan-row-${item.assetTag}`)).toBeVisible();
@@ -46,6 +48,7 @@ test.describe("Sprint 1 continuity regression flow (Issue S2-14)", () => {
 
     // 4. Custodian1 returns the loan (F-07)
     await page.getByTestId("logout-button").click();
+    await expect(page).toHaveURL(/\/login/);
     await loginUi(page, "custodian1");
     await page.goto("/manage/loans");
     await page.getByTestId(`return-button-${item.assetTag}`).click();
@@ -54,6 +57,7 @@ test.describe("Sprint 1 continuity regression flow (Issue S2-14)", () => {
 
     // 5. Borrower2 can now request the returned item again (BR-14, AC-61)
     await page.getByTestId("logout-button").click();
+    await expect(page).toHaveURL(/\/login/);
     await loginUi(page, "borrower2");
     await expect(page.getByTestId(`item-status-${item.assetTag}`)).toHaveText("AVAILABLE");
     await page.getByTestId(`request-button-${item.assetTag}`).click();

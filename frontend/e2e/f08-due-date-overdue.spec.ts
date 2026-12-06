@@ -53,6 +53,7 @@ test.describe("Due dates and overdue badge (Issue S2-14, F-08, AC-68)", () => {
 
     // Borrower sees due date and no OVERDUE badge on /my
     await page.getByTestId("logout-button").click();
+    await expect(page).toHaveURL(/\/login/);
     await loginUi(page, "borrower1");
     await page.goto("/my");
     await expect(page.getByTestId(`my-loan-row-${item.assetTag}`)).toBeVisible();
@@ -77,6 +78,7 @@ test.describe("Due dates and overdue badge (Issue S2-14, F-08, AC-68)", () => {
 
     // Borrower sees OVERDUE badge on /my
     await page.getByTestId("logout-button").click();
+    await expect(page).toHaveURL(/\/login/);
     await loginUi(page, "borrower1");
     await page.goto("/my");
     await expect(page.getByTestId(`my-loan-row-${item.assetTag}`)).toBeVisible();
