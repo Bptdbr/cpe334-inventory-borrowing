@@ -185,7 +185,7 @@ export async function listManagedLoans(custodianId: string, clock: Clock = syste
   }));
 }
 
-// Custodian view: requests on managed items only (FR-08, BR-03).
+// Custodian view: requests on managed items only (FR-08, BR-03, F-09).
 export function listManagedRequests(custodianId: string) {
   return prisma.loanRequest.findMany({
     where: { item: { managedBy: custodianId } },
@@ -196,6 +196,9 @@ export function listManagedRequests(custodianId: string) {
       status: true,
       createdAt: true,
       fulfilledAt: true,
+      rejectReason: true,
+      rejectedAt: true,
+      cancelledAt: true,
       borrower: borrowerSelect,
       item: itemSelect,
     },
