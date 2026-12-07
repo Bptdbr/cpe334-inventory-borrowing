@@ -1,0 +1,73 @@
+{
+  "anon_401": {
+    "status": 401,
+    "body": {
+      "error": {
+        "code": "UNAUTHENTICATED",
+        "message": "Authentication is required."
+      }
+    }
+  },
+  "saved_loans_mine": {
+    "status": 200,
+    "count": 1,
+    "sample": {
+      "id": "e2bd814f-7b81-4c53-a03b-a73ff1f20e43",
+      "itemId": "65455bc9-aa41-4150-92e2-2c30a97915a9",
+      "requestId": "b02108da-0938-4138-a6d9-0591d67f4f2c",
+      "custodianId": "fceabe30-b7ed-4a69-8f84-d83ad002af94",
+      "status": "ACTIVE",
+      "checkedOutAt": "2026-11-24T11:19:04.485Z",
+      "dueAt": "2026-12-13T16:41:57.986Z",
+      "returnedAt": null,
+      "item": {
+        "id": "65455bc9-aa41-4150-92e2-2c30a97915a9",
+        "assetTag": "EQ-001",
+        "name": "Digital Oscilloscope 100MHz"
+      },
+      "overdue": false
+    }
+  },
+  "f11_search_oscilloscope": {
+    "status": 200,
+    "count": 1,
+    "match": {
+      "id": "65455bc9-aa41-4150-92e2-2c30a97915a9",
+      "assetTag": "EQ-001",
+      "name": "Digital Oscilloscope 100MHz",
+      "description": "2-channel digital storage oscilloscope",
+      "status": "ON_LOAN",
+      "managedBy": "fceabe30-b7ed-4a69-8f84-d83ad002af94",
+      "createdAt": "2026-11-24T11:19:04.426Z"
+    }
+  },
+  "borrower_return_403": {
+    "status": 403,
+    "body": {
+      "error": {
+        "code": "FORBIDDEN_ROLE",
+        "message": "You are not allowed to do this."
+      }
+    }
+  },
+  "foreign_custodian_404": {
+    "status": 404,
+    "target": "EQ-005 (custodian2)",
+    "body": {
+      "error": {
+        "code": "NOT_FOUND",
+        "message": "This record was not found."
+      }
+    }
+  },
+  "on_loan_maintenance_409": {
+    "status": 409,
+    "target": "EQ-001 (ON_LOAN)",
+    "body": {
+      "error": {
+        "code": "ITEM_ON_LOAN",
+        "message": "An item on loan cannot change status."
+      }
+    }
+  }
+}
