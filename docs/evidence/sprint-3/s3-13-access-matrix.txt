@@ -1,0 +1,24 @@
+Issue: S3-13 (#117) — Post-Sprint 1 Access Matrix Security Tests (NFR-01, BR-03, BR-04)
+Base HEAD: 608d29d
+
+> npm run test --workspace=backend -- tests/integration/post-sprint1-access-matrix.test.ts
+ ✓ tests/integration/post-sprint1-access-matrix.test.ts (6 tests) 2642ms
+   ✓ 401 UNAUTHENTICATED: missing or revoked token is rejected on every Sprint 2 & Sprint 3 endpoint
+   ✓ 403 FORBIDDEN_ROLE: borrower cannot invoke custodian post-Sprint 1 endpoints and mutates nothing
+   ✓ 403 FORBIDDEN_ROLE: custodian cannot invoke borrower post-Sprint 1 endpoints and mutates nothing
+   ✓ BR-03 non-owner custodian isolation: acting on another custodian's item, request, or loan returns 404 identical to missing ID
+   ✓ BR-04 non-owner borrower isolation: cancelling another borrower's request returns 404 identical to missing ID
+   ✓ BR-03, BR-04, BR-08, D-08 read & ownership isolation across filtered loans, summary, and catalog queries
+
+> npm test
+ Test Files  35 passed (35)
+      Tests  170 passed (170)
+   Duration  145.02s
+
+> npm run build
+> backend@1.0.0 build -> tsc (exit 0)
+> frontend@1.0.0 build -> tsc && vite build (49 modules transformed, built in 2.73s)
+
+> npm run test:e2e
+Running 32 tests using 1 worker
+  32 passed (1.9m)
