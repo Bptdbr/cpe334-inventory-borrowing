@@ -34,10 +34,35 @@ export async function listItems(filter: CatalogFilterInput = {}) {
     ];
   }
 
+  const orderBy: Prisma.ItemOrderByWithRelationInput[] = [{ createdAt: "asc" }, { id: "asc" }];
+
+  if (filter.page !== undefined || filter.pageSize !== undefined) {
+    const page = filter.page ?? 1;
+    const pageSize = filter.pageSize ?? 20;
+    const [items, total] = await Promise.all([
+      prisma.item.findMany({
+        where,
+        select: itemSelect,
+        orderBy,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      prisma.item.count({ where }),
+    ]);
+
+    return {
+      items,
+      total,
+      page,
+      pageSize,
+      totalPages: total === 0 ? 0 : Math.ceil(total / pageSize),
+    };
+  }
+
   return prisma.item.findMany({
     where,
     select: itemSelect,
-    orderBy: { createdAt: "asc" },
+    orderBy,
   });
 }
 

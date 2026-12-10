@@ -18,6 +18,31 @@ const nullableCategorySchema = z.preprocess(
     .optional(),
 );
 
+const positiveIntParam = (fieldName: string, max?: number) => {
+  const numSchema = max
+    ? z
+        .number()
+        .int(`${fieldName} must be an integer`)
+        .min(1, `${fieldName} must be at least 1`)
+        .max(max, `${fieldName} cannot exceed ${max}`)
+    : z.number().int(`${fieldName} must be an integer`).min(1, `${fieldName} must be at least 1`);
+
+  return z.preprocess(
+    emptyToUndefined,
+    z
+      .union([
+        z.number(),
+        z
+          .string()
+          .trim()
+          .regex(/^\d+$/, `${fieldName} must be a positive integer`)
+          .transform((s) => Number(s)),
+      ])
+      .pipe(numSchema)
+      .optional(),
+  );
+};
+
 export const listItemsQuerySchema = z.object({
   q: z.preprocess(
     emptyToUndefined,
@@ -31,12 +56,16 @@ export const listItemsQuerySchema = z.object({
     emptyToUndefined,
     z.string().trim().max(50, "category cannot exceed 50 characters").optional(),
   ),
+  page: positiveIntParam("page"),
+  pageSize: positiveIntParam("pageSize", 100),
 });
 
 export interface CatalogFilterInput {
   q?: string;
   status?: ItemStatus;
   category?: string;
+  page?: number;
+  pageSize?: number;
 }
 
 export function parseCatalogFilter(query: unknown): CatalogFilterInput {
@@ -45,6 +74,10 @@ export function parseCatalogFilter(query: unknown): CatalogFilterInput {
   if (parsed.q !== undefined) filter.q = parsed.q;
   if (parsed.status !== undefined) filter.status = parsed.status as ItemStatus;
   if (parsed.category !== undefined) filter.category = parsed.category;
+  if (parsed.page !== undefined || parsed.pageSize !== undefined) {
+    filter.page = parsed.page ?? 1;
+    filter.pageSize = parsed.pageSize ?? 20;
+  }
   return filter;
 }
 
