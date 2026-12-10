@@ -21,24 +21,27 @@ export function CatalogPage() {
   const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | ItemStatus>("ALL");
+  const [categoryFilter, setCategoryFilter] = useState("");
 
   const queryParams = new URLSearchParams();
   if (searchQuery.trim()) queryParams.set("q", searchQuery.trim());
   if (statusFilter !== "ALL") queryParams.set("status", statusFilter);
+  if (categoryFilter.trim()) queryParams.set("category", categoryFilter.trim());
   const qs = queryParams.toString();
   const itemsEndpoint = qs ? `/api/items?${qs}` : "/api/items";
-  const hasActiveFilter = searchQuery.trim().length > 0 || statusFilter !== "ALL";
+  const hasActiveFilter =
+    searchQuery.trim().length > 0 || statusFilter !== "ALL" || categoryFilter.trim().length > 0;
 
   const { data, loading, error, reload } = useApiList<CatalogItem[]>(itemsEndpoint);
   const [success, setSuccess] = useState<string | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [form, setForm] = useState({ assetTag: "", name: "", description: "" });
+  const [form, setForm] = useState({ assetTag: "", name: "", description: "", category: "" });
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [adding, setAdding] = useState(false);
 
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editForm, setEditForm] = useState({ name: "", description: "" });
+  const [editForm, setEditForm] = useState({ name: "", description: "", category: "" });
   const [editFieldErrors, setEditFieldErrors] = useState<Record<string, string>>({});
   const [retiringId, setRetiringId] = useState<string | null>(null);
 
@@ -51,7 +54,7 @@ export function CatalogPage() {
     setEditFieldErrors({});
     setRetiringId(null);
     setEditingId(item.id);
-    setEditForm({ name: item.name, description: item.description });
+    setEditForm({ name: item.name, description: item.description, category: item.category ?? "" });
   }
 
   function closeEdit() {
@@ -81,9 +84,17 @@ export function CatalogPage() {
     setFieldErrors({});
     setAdding(true);
     try {
-      await apiClient("/api/items", { method: "POST", body: JSON.stringify(form) });
+      await apiClient("/api/items", {
+        method: "POST",
+        body: JSON.stringify({
+          assetTag: form.assetTag,
+          name: form.name,
+          description: form.description,
+          category: form.category.trim() || null,
+        }),
+      });
       setSuccess("Item added");
-      setForm({ assetTag: "", name: "", description: "" });
+      setForm({ assetTag: "", name: "", description: "", category: "" });
       await reload();
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 422 && Array.isArray(err.details)) {
@@ -114,12 +125,21 @@ export function CatalogPage() {
       setEditFieldErrors({ description: "Description cannot exceed 1000 characters." });
       return;
     }
+    const trimmedCategory = editForm.category.trim();
+    if (trimmedCategory.length > 50) {
+      setEditFieldErrors({ category: "Category cannot exceed 50 characters." });
+      return;
+    }
 
     setBusyId(item.id);
     try {
       await apiClient(`/api/items/${item.id}`, {
         method: "PATCH",
-        body: JSON.stringify({ name: trimmedName, description: editForm.description }),
+        body: JSON.stringify({
+          name: trimmedName,
+          description: editForm.description,
+          category: trimmedCategory.length > 0 ? trimmedCategory : null,
+        }),
       });
       setSuccess("Item updated");
       closeEdit();
@@ -174,15 +194,23 @@ export function CatalogPage() {
       {isCustodian && (
         <form className="inline-form" onSubmit={addItem} noValidate>
           <h2 className="section-title">Add item</h2>
-          {(["assetTag", "name", "description"] as const).map((field) => (
+          {(["assetTag", "name", "description", "category"] as const).map((field) => (
             <div className="form-group" key={field}>
               <label className="form-label" htmlFor={`add-${field}`}>
-                {field === "assetTag" ? "Asset tag" : field === "name" ? "Name" : "Description"}
+                {field === "assetTag"
+                  ? "Asset tag"
+                  : field === "name"
+                    ? "Name"
+                    : field === "description"
+                      ? "Description"
+                      : "Category"}
               </label>
               <input
                 id={`add-${field}`}
                 className="form-input"
                 value={form[field]}
+                maxLength={field === "category" ? 50 : undefined}
+                placeholder={field === "category" ? "Optional" : undefined}
                 data-testid={`add-item-${field === "assetTag" ? "asset-tag" : field}`}
                 onChange={(e) => setForm({ ...form, [field]: e.target.value })}
                 disabled={adding}
@@ -225,6 +253,19 @@ export function CatalogPage() {
             <option value="RETIRED">RETIRED</option>
           </select>
         </div>
+        <div className="filter-field">
+          <label className="form-label" htmlFor="catalog-category-filter">Category</label>
+          <input
+            id="catalog-category-filter"
+            type="search"
+            className="form-input"
+            placeholder="Filter by category"
+            maxLength={50}
+            data-testid="catalog-category-filter"
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+          />
+        </div>
       </div>
 
       {loading && <LoadingState />}
@@ -236,7 +277,7 @@ export function CatalogPage() {
         <table className="data-table" data-testid="catalog-table">
           <thead>
             <tr>
-              <th>Asset tag</th><th>Name</th><th>Description</th><th>Status</th>
+              <th>Asset tag</th><th>Name</th><th>Category</th><th>Description</th><th>Status</th>
               {(isBorrower || isCustodian) && <th>Action</th>}
             </tr>
           </thead>
@@ -248,6 +289,7 @@ export function CatalogPage() {
                 <tr key={item.id} data-testid={`item-row-${item.assetTag}`}>
                   <td>{item.assetTag}</td>
                   <td>{item.name}</td>
+                  <td data-testid={`item-category-${item.assetTag}`}>{item.category ?? "—"}</td>
                   <td>{item.description}</td>
                   <td><StatusBadge status={item.status} testId={`item-status-${item.assetTag}`} /></td>
                   {isBorrower && (
@@ -351,6 +393,23 @@ export function CatalogPage() {
                                 />
                                 {editFieldErrors.description && (
                                   <span className="field-error-text" role="alert">{editFieldErrors.description}</span>
+                                )}
+                              </div>
+                              <div className="form-group">
+                                <label className="form-label" htmlFor={`edit-category-${item.id}`}>Category</label>
+                                <input
+                                  id={`edit-category-${item.id}`}
+                                  type="text"
+                                  className={`form-input ${editFieldErrors.category ? "input-error" : ""}`}
+                                  data-testid={`edit-item-category-${item.assetTag}`}
+                                  value={editForm.category}
+                                  maxLength={50}
+                                  placeholder="Optional"
+                                  disabled={isBusy}
+                                  onChange={(e) => setEditForm({ ...editForm, category: e.target.value })}
+                                />
+                                {editFieldErrors.category && (
+                                  <span className="field-error-text" role="alert">{editFieldErrors.category}</span>
                                 )}
                               </div>
                               {editFieldErrors.form && (

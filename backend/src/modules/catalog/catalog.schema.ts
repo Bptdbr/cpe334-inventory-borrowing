@@ -4,6 +4,20 @@ import { z } from "zod";
 const emptyToUndefined = (val: unknown) =>
   typeof val === "string" && val.trim() === "" ? undefined : val;
 
+const blankToNull = (val: unknown) =>
+  typeof val === "string" && val.trim() === "" ? null : val;
+
+const nullableCategorySchema = z.preprocess(
+  blankToNull,
+  z
+    .string()
+    .trim()
+    .min(1, "category cannot be empty")
+    .max(50, "category cannot exceed 50 characters")
+    .nullable()
+    .optional(),
+);
+
 export const listItemsQuerySchema = z.object({
   q: z.preprocess(
     emptyToUndefined,
@@ -13,11 +27,16 @@ export const listItemsQuerySchema = z.object({
     emptyToUndefined,
     z.enum(["AVAILABLE", "ON_LOAN", "MAINTENANCE", "RETIRED"]).optional(),
   ),
+  category: z.preprocess(
+    emptyToUndefined,
+    z.string().trim().max(50, "category cannot exceed 50 characters").optional(),
+  ),
 });
 
 export interface CatalogFilterInput {
   q?: string;
   status?: ItemStatus;
+  category?: string;
 }
 
 export function parseCatalogFilter(query: unknown): CatalogFilterInput {
@@ -25,6 +44,7 @@ export function parseCatalogFilter(query: unknown): CatalogFilterInput {
   const filter: CatalogFilterInput = {};
   if (parsed.q !== undefined) filter.q = parsed.q;
   if (parsed.status !== undefined) filter.status = parsed.status as ItemStatus;
+  if (parsed.category !== undefined) filter.category = parsed.category;
   return filter;
 }
 
@@ -40,6 +60,7 @@ export const createItemSchema = z.object({
     .min(1, "name cannot be empty")
     .max(100, "name cannot exceed 100 characters"),
   description: z.string().max(1000, "description cannot exceed 1000 characters").optional().default(""),
+  category: nullableCategorySchema.transform((val) => val ?? null),
 });
 
 export type CreateItemInput = z.infer<typeof createItemSchema>;
@@ -56,10 +77,15 @@ export const updateItemSchema = z
       .string()
       .max(1000, "description cannot exceed 1000 characters")
       .optional(),
+    category: nullableCategorySchema,
   })
-  .refine((data) => data.name !== undefined || data.description !== undefined, {
-    message: "At least one of name or description must be provided",
-  });
+  .refine(
+    (data) =>
+      data.name !== undefined || data.description !== undefined || data.category !== undefined,
+    {
+      message: "At least one of name, description, or category must be provided",
+    },
+  );
 
 export type UpdateItemInput = z.infer<typeof updateItemSchema>;
 
