@@ -4,9 +4,9 @@
 **Course:** CPE 334, Semester 1/2026
 **Team:** DUBROEUCQ Baptiste [69540460002] and LEPOUTRE Léo [69540460045]
 **Repository:** https://github.com/Bptdbr/cpe334-inventory-borrowing
-**Related Issues:** #4 (sections 1 to 7), #5 (sections 8 to 12)
-**Version:** 1.0 (complete system SDS)
-**Last updated:** 2026-11-05
+**Related Issues:** #4 (sections 1 to 7), #5 (sections 8 to 12), S3-15 (#119)
+**Version:** 2.0 (final Sprint 3 system SDS)
+**Last updated:** 2026-12-10
 
 ---
 
@@ -14,34 +14,38 @@
 
 ### 1.1 Purpose
 
-This document defines the shared technical decisions that apply across the whole application: architecture, technology stack, major components, data model and database setup. Feature-level designs (detailed endpoints, screens, test cases) are written later in the feature engineering contracts under `docs/sprints/`.
+This document defines the shared technical decisions that apply across the whole application: architecture, technology stack, major components, data model and database setup. Feature-level designs (detailed endpoints, screens, test cases) live in the feature engineering contracts under `docs/sprints/sprint-1/`, `docs/sprints/sprint-2/`, and `docs/sprints/sprint-3/`.
 
 ### 1.2 Inputs
 
-- `docs/srs.md` version 1.1 (requirements FR-01 to FR-21, BR-01 to BR-13, NFR-01 to NFR-11).
-- `docs/decisions.md` version 1.1 (decisions D-01 to D-18; D-14 to D-18 are listed in section 1.3).
+- `docs/srs.md` version 2.1 (requirements FR-01 to FR-22, BR-01 to BR-18, NFR-01 to NFR-15).
+- `docs/decisions.md` version 2.1 (decisions D-01 to D-32; D-14 to D-21 are summarized below, and D-22 to D-32 capture Sprint 2 and Sprint 3 architectural clarifications).
 
 ### 1.3 Design decisions taken for this document
 
-These decisions are also recorded in `docs/decisions.md`. D-17 and D-18 are marked `To confirm` there until the review of this document.
+These decisions are also recorded in `docs/decisions.md` (v2.1). D-17 to D-21 were confirmed in Sprint 1, D-22 superseded D-15 in Sprint 2, and D-28 to D-32 finalized Sprint 3 behavior.
 
 | ID | Decision | Rationale |
 |---|---|---|
 | D-14 | Authentication uses a **signed token** (JWT) sent in the `Authorization: Bearer` header. Token lifetime: 60 minutes (NFR-06). | Stateless API, easy to test, suitable for containers. Resolves Q-02. |
-| D-15 | **Approval of requests is introduced in Sprint 2.** Sprint 1 has no approval step. | The product baseline includes approval; Sprint 1 stays minimal. |
-| D-16 | The `MAINTENANCE` item status (Sprint 2) and item categories (Sprint 3) are part of the product. | They remain in scope of the full product. |
+| D-15 | **Superseded by D-22:** Approval of requests was originally planned for Sprint 2; D-22 kept the direct `PENDING` → checkout → `FULFILLED` flow alongside explicit rejection (`REJECTED`). | Preserves Sprint 1 continuity while supporting explicit custodian rejection. |
+| D-16 | The `MAINTENANCE` item status (Sprint 2) and item categories (Sprint 3) are part of the product. | They remain in scope of the full product (`RETIRED` also delivered in Sprint 2). |
 | D-17 | Stack: TypeScript, Node.js, Express, React with Vite, PostgreSQL, Prisma. | Same family of tools as in Labs 1 to 4, one language across the stack. |
 | D-18 | Logout is implemented by **revoking the token's identifier (`jti`)** in a `revoked_tokens` table until its natural expiry. | A signed token cannot be invalidated otherwise, and FR-02 requires logout to invalidate it. |
 | D-19 | Passwords hashed using **argon2id** (`argon2` package). | Salt embedded in the hash string, current recommended standard (NFR-02). |
 | D-20 | JWT token carries only identity claims (`sub`, `jti`, `iat`, `exp`), no role; role loaded from DB per request. | Eliminates stale roles and prevents privilege tampering. |
 | D-21 | The SPA stores the token in `sessionStorage`. | Survives page refresh, ends when tab closes, deleted on logout or 401. |
+| D-22 – D-26 | **Sprint 2 lifecycle rules:** direct checkout from `PENDING` with configurable `dueDays` (1–30, default 7), derived read-time `OVERDUE` (`now > due_at` via injectable `Clock`), custodian return (`ACTIVE` → `RETURNED`), custodian rejection (`reason`) / borrower cancellation, and `AVAILABLE`/`MAINTENANCE`/`RETIRED` transitions. | Keeps schema additive and concurrency-safe without background schedulers. |
+| D-28 | Item `category` is nullable `VARCHAR(50) NULL` (trimmed, 1–50 chars, blank cleared to `null`) on `POST /api/items` and `PATCH /api/items/:id`; `GET /api/items?category=` uses trimmed case-insensitive exact match. | Additive schema and backward-compatible with Sprint 1/2 items. |
+| D-29 | `GET /api/items` uses optional pagination (`page`, `pageSize`): omits envelope when neither is supplied (`[...]`) and returns `{ items, total, page, pageSize, totalPages }` with deterministic `created_at ASC, id ASC` ordering when provided. | Preserves existing array clients (`NFR-12`) while enabling bounded page fetches (`NFR-09`). |
+| D-30 – D-31 | Non-unique indexes on `items(name)`, `items(status)`, `items(category)` support `< 500 ms` warm `NFR-09` latency; `GET /api/inventory/summary` returns `counts.{totalItems, available, onLoan, maintenance, retired, overdue}` and `dueAt ASC`-sorted `overdueLoans`. | Ensures scalable indexed search and consistent reporting contracts. |
+| D-32 | Malformed JSON bodies map to uniform `400 INVALID_JSON` in `errorHandler`; WCAG 2.1 AA palette contrast (`>= 4.5:1`) and visible labels are verified automatically. | Prevents body-parser `SyntaxError` 500 leaks and guarantees UI accessibility (`F-13`). |
 
 ### 1.4 Scope of this document
 
 | In this document | Elsewhere |
 |---|---|
-| Architecture, stack, structure, data model, enforcement of rules, database setup and seed | Role/permission matrix, authentication lifecycle, API and UI conventions, configuration, deployment plan: sections 8 to 12 (Issue #5) |
-| | Detailed endpoints, screens and test cases: feature contracts (Issues #6 to #8) |
+| Architecture, stack, repository layout, final data model, rule enforcement, database setup, permission matrix, API/UI conventions, and deployed Docker/Cloud Run configuration | Feature-level endpoints, schemas, and acceptance tests (`TEST-01`–`TEST-169`): contracts in `docs/sprints/sprint-1/`, `sprint-2/`, `sprint-3/` and `docs/traceability.md` |
 
 ---
 
@@ -81,15 +85,15 @@ flowchart LR
 
 ### 2.4 Backend modules
 
-| Module | Sprint | Content |
+| Module | Sprints | Content |
 |---|---|---|
-| `auth` | 1 | Login, logout, current user, token creation and verification |
-| `catalog` | 1 | List items, create item (edit, retire, search in later sprints) |
-| `requests` | 1 | Create request, list own requests, list requests of managed items (cancel, approve, reject in Sprint 2) |
-| `loans` | 1 | Checkout, list loans (return, due dates, overdue in Sprint 2) |
-| `reports` | 3 | Inventory summary, overdue list |
+| `auth` | 1 | Login, logout (`revoked_tokens`), current user (`/api/auth/me`), token creation and verification |
+| `catalog` | 1–3 | List/search/filter/paginate items (`q`, `status`, `category`, `page`, `pageSize`), add item (optional `category`), edit item (`name`, `description`, `category`), status lifecycle (`AVAILABLE`, `MAINTENANCE`, `RETIRED`) |
+| `requests` | 1–2 | Create request, list own requests, list managed requests, reject `PENDING` request with `reason`, cancel own `PENDING` request |
+| `loans` | 1–3 | Checkout (`dueDays` 1–30, default 7), list/filter own and managed loans (`status`, `overdue`, `q`), record return (`RETURNED`), derive `overdue` at read time via `Clock` (`D-24`) |
+| `inventory` | 3 | Custodian-scoped inventory summary counts (`available`, `onLoan`, `maintenance`, `retired`, `totalItems`, `overdue`) and `dueAt ASC`-sorted `overdueLoans` (`GET /api/inventory/summary`, `F-12`) |
 
-Each module contains its routes, its service and its input schemas. Modules communicate through service functions, never through each other's database queries.
+Each module contains its routes, its service and its input schemas. Modules communicate through service functions (`inventory` reuses `isLoanOverdue` from `loans`), never through cross-module raw table coupling.
 
 ### 2.5 Where each category of rule is enforced
 
@@ -131,27 +135,32 @@ cpe334-inventory-borrowing/
 ├── backend/
 │   ├── prisma/
 │   │   ├── schema.prisma
-│   │   ├── migrations/            # versioned SQL, including raw-SQL constraints
-│   │   └── seed.ts                # demo data
+│   │   ├── migrations/            # 6 additive SQL migrations (constraints & indexes)
+│   │   └── seed.ts                # idempotent demo accounts, items, initial loan
 │   ├── src/
-│   │   ├── app.ts                 # Express app (importable by tests)
+│   │   ├── app.ts                 # Express app + /health + /api/ready + production SPA fallback
 │   │   ├── server.ts              # process entry point
-│   │   ├── config.ts              # reads environment variables
-│   │   ├── middleware/            # authenticate, requireRole, errorHandler
-│   │   ├── lib/                   # prisma client, error types, clock
+│   │   ├── config.ts              # Zod-validated environment variables
+│   │   ├── middleware/            # authenticate, requireRole, validateUuidParam, errorHandler
+│   │   ├── lib/                   # prisma client, AppError helpers, injectable Clock
 │   │   └── modules/
 │   │       ├── auth/
 │   │       ├── catalog/
 │   │       ├── requests/
-│   │       └── loans/
+│   │       ├── loans/
+│   │       └── inventory/
 │   └── tests/
 │       ├── unit/
 │       └── integration/
 ├── frontend/
-│   ├── src/                       # pages, components, api client, auth context
-│   └── e2e/                       # Playwright tests
-├── docs/                          # srs, decisions, features, traceability,
-│   └── sprints/                   # system-sds, sprint plan and contracts
+│   ├── src/                       # pages, shared UI state/badge components, api client, AuthContext
+│   └── e2e/                       # Playwright tests (Chromium)
+├── deploy/                        # Cloud Run smoke check script & offline Python tests
+├── docs/                          # srs, decisions, features, system-sds, change-register, traceability
+│   ├── sprints/                   # sprint-1, sprint-2, sprint-3 feature contracts & plan
+│   └── evidence/                  # Sprint 2 & Sprint 3 captured test outputs & screenshots
+├── .github/workflows/             # ci-docker.yml & deploy.yml
+├── Dockerfile                     # multi-stage API + static SPA production image
 ├── .env.example
 ├── .gitignore
 └── README.md
@@ -188,7 +197,8 @@ erDiagram
     string asset_tag UK
     string name
     text description
-    enum status
+    string category "nullable, indexed (S3)"
+    enum status "AVAILABLE, ON_LOAN, MAINTENANCE, RETIRED"
     uuid managed_by FK
     timestamptz created_at
   }
@@ -196,9 +206,12 @@ erDiagram
     uuid id PK
     uuid item_id FK
     uuid borrower_id FK
-    enum status
+    enum status "PENDING, FULFILLED, REJECTED, CANCELLED"
     timestamptz created_at
     timestamptz fulfilled_at
+    string reject_reason "nullable (S2)"
+    timestamptz rejected_at "nullable (S2)"
+    timestamptz cancelled_at "nullable (S2)"
   }
   LOAN {
     uuid id PK
@@ -206,8 +219,10 @@ erDiagram
     uuid borrower_id FK
     uuid request_id FK
     uuid custodian_id FK
-    enum status
+    enum status "ACTIVE, RETURNED"
     timestamptz checked_out_at
+    timestamptz due_at "S2"
+    timestamptz returned_at "nullable (S2)"
   }
   REVOKED_TOKEN {
     string jti PK
@@ -216,7 +231,7 @@ erDiagram
   }
 ```
 
-### 5.2 Tables (Sprint 1)
+### 5.2 Tables (Final Sprint 3 Schema)
 
 All identifiers are UUIDs. All timestamps are `timestamptz` and are stored in UTC.
 
@@ -237,9 +252,10 @@ All identifiers are UUIDs. All timestamps are `timestamptz` and are stored in UT
 |---|---|---|
 | id | uuid | PK |
 | asset_tag | varchar(30) | NOT NULL, UNIQUE |
-| name | varchar(100) | NOT NULL |
+| name | varchar(100) | NOT NULL, non-unique index (`S3-05`) |
 | description | text | NOT NULL, default empty string |
-| status | enum `ItemStatus` (`AVAILABLE`, `ON_LOAN`) | NOT NULL, default `AVAILABLE` |
+| category | varchar(50) | NULL, non-unique index (`S3-04`/`S3-05`, `D-28`) |
+| status | enum `ItemStatus` (`AVAILABLE`, `ON_LOAN`, `MAINTENANCE`, `RETIRED`) | NOT NULL, default `AVAILABLE`, non-unique index (`S3-05`) |
 | managed_by | uuid | NOT NULL, FK → `users.id`, ON DELETE RESTRICT |
 | created_at | timestamptz | NOT NULL, default now |
 
@@ -250,9 +266,12 @@ All identifiers are UUIDs. All timestamps are `timestamptz` and are stored in UT
 | id | uuid | PK |
 | item_id | uuid | NOT NULL, FK → `items.id`, ON DELETE RESTRICT |
 | borrower_id | uuid | NOT NULL, FK → `users.id`, ON DELETE RESTRICT |
-| status | enum `RequestStatus` (`PENDING`, `FULFILLED`) | NOT NULL, default `PENDING` |
+| status | enum `RequestStatus` (`PENDING`, `FULFILLED`, `REJECTED`, `CANCELLED`) | NOT NULL, default `PENDING` |
 | created_at | timestamptz | NOT NULL, default now |
 | fulfilled_at | timestamptz | NULL until fulfilled |
+| reject_reason | varchar(500) | NULL unless `REJECTED` (`S2`) |
+| rejected_at | timestamptz | NULL unless `REJECTED` (`S2`) |
+| cancelled_at | timestamptz | NULL unless `CANCELLED` (`S2`) |
 
 **`loans`**
 
@@ -263,8 +282,12 @@ All identifiers are UUIDs. All timestamps are `timestamptz` and are stored in UT
 | borrower_id | uuid | NOT NULL, FK → `users.id`, ON DELETE RESTRICT |
 | request_id | uuid | NOT NULL, UNIQUE, FK → `loan_requests.id` (one loan per request) |
 | custodian_id | uuid | NOT NULL, FK → `users.id`, ON DELETE RESTRICT |
-| status | enum `LoanStatus` (`ACTIVE`) | NOT NULL, default `ACTIVE` |
+| status | enum `LoanStatus` (`ACTIVE`, `RETURNED`) | NOT NULL, default `ACTIVE` |
 | checked_out_at | timestamptz | NOT NULL, default now |
+| due_at | timestamptz | NOT NULL, default `CURRENT_TIMESTAMP + INTERVAL '7 days'` (`S2`, `D-24`) |
+| returned_at | timestamptz | NULL unless `RETURNED` (`S2`, `D-23`) |
+
+`OVERDUE` is never stored in `loans.status`; it is computed on read (`status = 'ACTIVE' AND now > due_at`) via `isLoanOverdue` (`D-24`).
 
 **`revoked_tokens`** (D-18)
 
@@ -309,37 +332,40 @@ A record outside the scope is reported as **404** (D-07), so a user cannot learn
 
 The rule that `items.managed_by` must reference a user with role `CUSTODIAN` cannot be expressed as a simple foreign key. It is enforced in the catalog service when an item is created, and by the seed script.
 
-### 5.5 Planned evolution (Sprints 2 and 3)
+### 5.5 Implemented schema evolution (Sprints 2 and 3)
 
-The model grows by additive migrations; no Sprint 1 table is redesigned.
+The model grew through additive, non-destructive Prisma migrations; no Sprint 1 table was redesigned.
 
-| Sprint | Change | Requirement |
-|---|---|---|
-| 2 | `items.status` gains `MAINTENANCE` and `RETIRED` | FR-11, D-16 |
-| 2 | `loan_requests.status` gains `APPROVED`, `REJECTED`, `CANCELLED`. Checkout then starts from an `APPROVED` request instead of a `PENDING` one | D-15, FR-12 |
-| 2 | `loans` gains `due_at` and `returned_at`; `loans.status` gains `RETURNED` and `OVERDUE` (or overdue is derived from `due_at`) | FR-10, FR-13, FR-14 |
-| 3 | `items` gains `category` | D-16, FR-15 |
-| 3 | Indexes for search and reporting queries | FR-15, FR-16, NFR-09 |
-
-The Sprint 2 approval step changes the precondition of the checkout rule (BR-07). This is handled as a visible contract revision in Sprint 2, not as a silent rewrite.
+| Sprint | Migration | Change | Requirement |
+|---|---|---|---|
+| 1 | `20261105000000_init_database` | Base `users`, `items`, `loan_requests`, `loans`, `revoked_tokens`, plus partial unique indexes (`BR-01`, `BR-05`, `BR-06`) | FR-01–FR-09 |
+| 2 | `20261205000000_add_loan_return_and_due_date` | `loans` gains `due_at` and `returned_at` (with backfill for active/existing Sprint 1 loans); `LoanStatus` gains `RETURNED` (`OVERDUE` derived on read per `D-24`) | FR-10, FR-13, FR-14 |
+| 2 | `20261206000000_add_request_reject_cancel` | `RequestStatus` gains `REJECTED` and `CANCELLED`; `loan_requests` gains `reject_reason`, `rejected_at`, `cancelled_at` (`D-22` keeps checkout from `PENDING`) | FR-12, FR-19, D-22, D-25 |
+| 2 | `20261206000100_add_item_lifecycle_statuses` | `ItemStatus` gains `MAINTENANCE` and `RETIRED` | FR-11, FR-20, D-16, D-26 |
+| 3 | `20261210000000_add_item_category` | `items` gains nullable `category VARCHAR(50)` | FR-21, D-28 |
+| 3 | `20261210000100_add_item_search_indexes` | Non-unique indexes added on `items(name)`, `items(status)`, and `items(category)` | FR-15, FR-21, NFR-09, D-30 |
 
 ---
 
 ## 6. Business-rule enforcement map
 
-Test IDs are assigned in the feature contracts (Issues #6 to #8). The test level is fixed here.
+Test IDs are assigned in the feature contracts (`docs/sprints/sprint-1/`, `sprint-2/`, `sprint-3/`). The test level is fixed here.
 
 | Rule | Application layer | Database safeguard | Test level |
 |---|---|---|---|
 | BR-01 One active loan per item | Checkout service | Partial unique index on active loans | Integration (API + database) |
-| BR-02 Only an `AVAILABLE` item can be requested or checked out | Request and checkout services | (none) | Integration |
-| BR-03 Only the managing custodian can check out and see managed requests and loans | Role middleware and service scope filter | (none) | Integration (role and ownership) |
-| BR-04 A borrower only sees and acts on their own records | Service scope filter (404 otherwise) | (none) | Integration |
+| BR-02 Only an `AVAILABLE` item can be requested or checked out | Request and checkout services (`ON_LOAN`, `MAINTENANCE`, `RETIRED` → `409`) | (none) | Integration |
+| BR-03 Only the managing custodian can act on or inspect managed items, requests, loans, and inventory summaries | Role middleware and service scope filter (`404` otherwise) | (none) | Integration (role and ownership) |
+| BR-04 A borrower only sees and acts on their own records | Service scope filter (`404` otherwise) | (none) | Integration |
 | BR-05 Concurrent checkouts produce exactly one active loan | Conditional update inside a transaction | Partial unique index on active loans | Concurrency integration test |
 | BR-06 No second pending request for the same item by the same borrower | Request service pre-check | Partial unique index on pending requests | Integration |
-| BR-07 A request can be checked out only once, from `PENDING` | Conditional update of the request status | UNIQUE on `loans(request_id)` | Integration |
-| BR-08 A custodian only adds items they manage | Catalog service sets `managed_by` from the token | Foreign key | Integration |
-| BR-09 to BR-12 | Designed in Sprint 2 contracts | | |
+| BR-07 Only a `PENDING` request can be checked out, and at most once | Conditional update of the request status (`D-22`: direct from `PENDING`) | UNIQUE on `loans(request_id)` | Integration |
+| BR-08 Only the managing custodian adds, edits (name, description, `category`), or changes status of their items | Catalog service sets `managed_by` from token and filters updates by `managed_by` | Foreign key | Integration |
+| BR-09 Only an `ACTIVE` loan may be returned (`ACTIVE` → `RETURNED`, item → `AVAILABLE`) | Conditional `updateMany` inside transaction (`409 LOAN_NOT_ACTIVE`) | (none) | Unit, integration, concurrency |
+| BR-10 `OVERDUE` derived on read (`status = ACTIVE AND now > due_at`), never stored | `isLoanOverdue` helper using injectable `Clock` (`D-24`) | (none) | Unit (`Clock`) + integration |
+| BR-11 Borrower cancels only own `PENDING` request (`409` non-pending, `404` foreign) | Conditional update in request service (`D-25`) | (none) | Integration + concurrency |
+| BR-12 – BR-17 `RETIRED` terminal; `ON_LOAN` locked from edit/status transitions; return enables re-borrow; `dueDays` 1–30 immutable (`due_at`) | Catalog, checkout, and request services + Zod schemas (`409` / `422`) | Partial active-loan index + constraints | Integration |
+| BR-18 Rejection requires non-empty bounded `reason` on `PENDING` request | `rejectRequestSchema` (`422`) + conditional update (`409`) | (none) | Integration |
 
 ### 6.1 Checkout transaction (F-05)
 
@@ -398,32 +424,33 @@ The request service checks that the item exists, is `AVAILABLE` (409 otherwise),
 
 PostgreSQL runs locally or in a container started for development. The connection is given only through the `DATABASE_URL` environment variable (documented in `.env.example`).
 
-### 7.2 Commands (documented in the README)
+### 7.2 Commands (documented in `README.md`)
 
 | Command | Effect |
 |---|---|
-| `npm run db:migrate` | Apply pending migrations (`prisma migrate deploy` in non-development environments) |
-| `npm run db:seed` | Insert demo data (idempotent) |
-| `npm run db:reset` | Drop, recreate, migrate and seed the development database |
-| `npm test` | Run unit and integration tests against `inventory_test` |
+| `cd backend && npx dotenv-cli -e ../.env -- npx prisma migrate deploy` | Apply pending migrations (`npm run db:migrate` runs inside `backend/`, so `dotenv-cli` loads the root `.env`) |
+| `cd backend && npx dotenv-cli -e ../.env -- npm run db:seed` | Insert demo data (idempotent) |
+| `npm run db:reset` | Drop, recreate, migrate and seed (when database env is loaded) |
+| `npm test` | Run Vitest unit and integration tests sequentially against `inventory_test` |
+| `npm run test:e2e` | Run Playwright Chromium end-to-end suite against `inventory_test` (with `db:seed:e2e` / `e2e:cleanup`) |
 
 ### 7.3 Seed content (synthetic data only)
 
 | Data | Content |
 |---|---|
-| Users | 2 borrowers and 2 custodians with synthetic names. All share one demo password read from the `SEED_DEMO_PASSWORD` environment variable and are stored hashed |
-| Items | 8 items with unique asset tags, split between the two custodians (4 each) |
-| State | 1 item already `ON_LOAN`, with a `FULFILLED` request and an `ACTIVE` loan, so a rejection can be demonstrated without preparation |
+| Users | 2 borrowers (`borrower1`, `borrower2`) and 2 custodians (`custodian1`, `custodian2`) with synthetic names. All share `SEED_DEMO_PASSWORD`, hashed with `argon2id` (`backend/prisma/seed.ts` refuses the default demo password when `NODE_ENV=production`) |
+| Items | 8 items (`EQ-001` to `EQ-008`) with unique asset tags, split between the two custodians (4 each) |
+| State | `EQ-001` already `ON_LOAN`, with a `FULFILLED` request and an `ACTIVE` loan, so unavailability rejections and due-date behavior can be demonstrated immediately |
 
 Seed properties:
 
-- **Repeatable:** items and users are upserted by `asset_tag` and `username`; running the seed twice creates no duplicates.
-- **No secrets in Git:** `.env.example` contains only a dummy value; the real demo password is shared privately.
-- **Reproducible demo:** `npm run db:reset` returns the database to the same known state.
+- **Repeatable:** items and users are upserted by `asset_tag` and `username`; running the seed twice creates no duplicates (`TEST-40`–`TEST-42`, `S3-11`).
+- **No secrets in Git:** `.env.example` contains only dummy values; real passwords live in private handoffs or Cloud Run Secret Manager.
+- **Reproducible demo:** re-running migrations + seed or `e2e:cleanup` returns the database to a clean known state.
 
 ### 7.4 Persistence
 
-All domain data lives in PostgreSQL. The API keeps no domain state in memory, so data survives an API restart (NFR-03), and the same design works when PostgreSQL uses a persistent volume or a managed instance in Lab 5.
+All domain data lives in PostgreSQL. The API keeps no domain state in memory, so items, categories, requests, loans, and revoked tokens survive an API process restart or Cloud Run redeployment (`NFR-03`, verified automatically in `backend/tests/integration/restart-persistence.test.ts`).
 
 ---
 
@@ -431,32 +458,40 @@ All domain data lives in PostgreSQL. The API keeps no domain state in memory, so
 
 Authorization is enforced by the backend on every request. Hiding a button in the UI is never an authorization mechanism. The identity and role of the caller come from the authenticated token and the database (section 9), never from a client-supplied user id or role.
 
-### 8.1 Response convention (D-07)
+### 8.1 Response convention (D-07, D-32)
 
 | Code | Meaning | Example |
 |---|---|---|
+| 400 | Malformed JSON request body (`INVALID_JSON`) | Invalid syntax caught by `errorHandler` |
 | 401 | Not authenticated (missing, invalid, expired or revoked token) | Anonymous call to `GET /api/items` |
-| 403 | Authenticated, but the role is not allowed for the operation | Borrower calls checkout |
-| 404 | Role allowed, but the record does not exist or is outside the caller's scope | Borrower reads another borrower's request |
-| 409 | Conflict with the current state | Request for an item that is `ON_LOAN` |
-| 422 | Invalid input | Missing `itemId`, malformed identifier |
+| 403 | Authenticated, but the role is not allowed for the operation | Borrower calls checkout or `/api/inventory/summary` |
+| 404 | Role allowed, but the record does not exist or is outside the caller's scope | Borrower reads/cancels another borrower's request; custodian acts on another's item |
+| 409 | Conflict with the current state | Request for a non-`AVAILABLE` item; edit `RETIRED` item |
+| 422 | Invalid input | Missing `itemId`, invalid UUID param, `category > 50` chars, invalid `dueDays` |
 
-### 8.2 Permission matrix (Sprint 1)
+### 8.2 Permission matrix (Final Sprint 3)
 
 | Operation | Endpoint | Anonymous | Borrower | Custodian | Record scope |
 |---|---|---|---|---|---|
 | Log in | `POST /api/auth/login` | Allowed | n/a | n/a | n/a |
 | Log out | `POST /api/auth/logout` | 401 | Allowed | Allowed | Own token |
 | Current user | `GET /api/auth/me` | 401 | Allowed | Allowed | Own identity |
-| Health check | `GET /health` | Allowed | Allowed | Allowed | No private data |
-| List catalog | `GET /api/items` | 401 | Allowed | Allowed | All items with status; holder identity never exposed (D-08) |
-| Add item | `POST /api/items` | 401 | 403 | Allowed | New item gets `managed_by` = caller (BR-08) |
-| Request an item | `POST /api/requests` | 401 | Allowed | 403 | Borrower is the caller; item must be `AVAILABLE` (409 otherwise) |
-| List own requests | `GET /api/requests/mine` | 401 | Allowed | 403 | Own requests only (404 on another's record) |
+| Health check | `GET /health` | Allowed | Allowed | Allowed | Liveness only, no private data |
+| Readiness check | `GET /api/ready` | Allowed | Allowed | Allowed | Executes `SELECT 1` (`200` / `503`), no private data |
+| List / search / paginate catalog | `GET /api/items?q=&status=&category=&page=&pageSize=` | 401 | Allowed | Allowed | All items with status & `category`; holder identity never exposed (`D-08`) |
+| Add item | `POST /api/items` | 401 | 403 | Allowed | New item gets `managed_by` = caller (`BR-08`), optional `category` |
+| Edit item (`name`, `description`, `category`) | `PATCH /api/items/:id` | 401 | 403 | Allowed | Managed item only (`404` otherwise); `409` if `RETIRED` (`S2`, `S3`) |
+| Transition item status (`AVAILABLE`, `MAINTENANCE`, `RETIRED`) | `POST /api/items/:id/status` | 401 | 403 | Allowed | Managed item only (`404` otherwise); `409` if `ON_LOAN` or invalid transition (`S2`) |
+| Request an item | `POST /api/requests` | 401 | Allowed | 403 | Borrower is the caller; item must be `AVAILABLE` (`409` otherwise) |
+| List own requests | `GET /api/requests/mine` | 401 | Allowed | 403 | Own requests only (with `rejectReason` if rejected) |
+| Cancel own `PENDING` request | `POST /api/requests/:id/cancel` | 401 | Allowed | 403 | Own `PENDING` request only (`404` foreign, `409` non-pending) (`S2`) |
 | List managed requests | `GET /api/requests` | 401 | 403 | Allowed | Requests of items where `managed_by` = caller |
-| Check out a request | `POST /api/requests/{id}/checkout` | 401 | 403 | Allowed | Request concerns a managed item (404 otherwise) and is `PENDING` (409 otherwise) |
-| List own loans | `GET /api/loans/mine` | 401 | Allowed | 403 | Own loans only |
-| List managed loans | `GET /api/loans` | 401 | 403 | Allowed | Loans of items where `managed_by` = caller |
+| Check out a request (`dueDays` 1–30, default 7) | `POST /api/requests/:id/checkout` | 401 | 403 | Allowed | Request concerns a managed item (`404` otherwise) and is `PENDING` (`409` otherwise) (`S1`, `S2`) |
+| Reject a `PENDING` request (`reason`) | `POST /api/requests/:id/reject` | 401 | 403 | Allowed | Managed item (`404` otherwise), `PENDING` (`409` otherwise), bounded non-empty `reason` (`422`) (`S2`) |
+| List / filter own loans | `GET /api/loans/mine?status=&overdue=&q=` | 401 | Allowed | 403 | Own loans only, with `dueAt` and read-time `overdue` (`S1`, `S2`, `S3-D2`) |
+| List / filter managed loans | `GET /api/loans?status=&overdue=&q=` | 401 | 403 | Allowed | Loans of items where `managed_by` = caller (`S1`, `S2`, `S3-D2`) |
+| Record return of an `ACTIVE` loan | `POST /api/loans/:id/return` | 401 | 403 | Allowed | Managed item's `ACTIVE` loan (`404` foreign, `409 LOAN_NOT_ACTIVE` otherwise) (`S2`) |
+| Inventory summary & overdue report | `GET /api/inventory/summary` | 401 | 403 | Allowed | Counts + `dueAt ASC` overdue `ACTIVE` loans for items where `managed_by` = caller (`S3`) |
 
 ### 8.3 Ownership rules
 
@@ -476,9 +511,9 @@ Authorization is enforced by the backend on every request. Hiding a button in th
 | Role (401/403) | Role middleware, declared per route |
 | Ownership and scope (404) | Service, through the query filter |
 
-### 8.5 Sprint 2 and 3 extensions
+### 8.5 Delivered Sprint 2 and 3 extensions
 
-The matrix grows with the sprints. Sprint 2 adds return (FR-10), cancellation (FR-12), approve/reject (FR-19, custodian only, managed items) and maintenance/retire/edit (FR-11, FR-20, managing custodian only). From Sprint 2, checkout starts from an `APPROVED` request (BR-13; see section 5.5). Sprint 3 adds search (FR-15), categories (FR-21) and reports (FR-16). Each extension is specified in its feature contract and added here as a visible revision.
+All Sprint 2 and Sprint 3 extensions are integrated into section 8.2: return (`FR-10`), borrower cancellation (`FR-12`), custodian rejection with reason (`FR-19`), item edit/maintenance/retire (`FR-11`, `FR-20`), search/filtering (`FR-15`, `FR-22`), item categories and optional pagination (`FR-21`, `D-28`, `D-29`), and custodian inventory summary (`FR-16`, `D-31`). Per `D-22`, checkout continues directly from `PENDING` without an intermediate `APPROVED` state. Post-Sprint 1 role and scope isolation across every added endpoint is verified in `backend/tests/integration/post-sprint1-access-matrix.test.ts` (`S3-13`).
 
 ## 9. Authentication and token lifecycle
 
@@ -582,25 +617,25 @@ This section applies to every endpoint. Detailed request and response shapes are
 
 | Aspect | Convention |
 |---|---|
-| Base path | All application endpoints are under `/api`. `GET /health` is the only endpoint outside it. |
-| Format | JSON only (`Content-Type: application/json`), UTF-8. |
-| Resource names | Plural nouns in lowercase: `/api/items`, `/api/requests`, `/api/loans`. |
-| Actions that are state transitions | A sub-resource verb on the record: `POST /api/requests/{id}/checkout`. |
+| Base path | All application endpoints are under `/api`. `GET /health` is outside `/api`; `GET /api/ready` checks PostgreSQL readiness. |
+| Format | JSON only (`Content-Type: application/json`), UTF-8. Malformed JSON payloads return `400 INVALID_JSON` (`D-32`). |
+| Resource names | Plural nouns in lowercase for collections (`/api/items`, `/api/requests`, `/api/loans`) and `/api/inventory/summary` for the custodian report. |
+| Actions that are state transitions | A sub-resource verb on the record (`POST /api/requests/{id}/checkout`, `/reject`, `/cancel`; `POST /api/loans/{id}/return`; `POST /api/items/{id}/status`). |
 | Views scoped to the caller | `/mine` suffix for the borrower's own records (`/api/requests/mine`, `/api/loans/mine`). |
-| Identifiers | UUIDs. A malformed identifier returns 422. |
+| Identifiers | UUIDs. A malformed identifier returns 422 (`validateUuidParam`). |
 | Dates | ISO 8601 strings in UTC, for example `2026-11-04T11:30:00.000Z` (A-05). |
-| Field names | camelCase in JSON (`itemId`, `assetTag`), snake_case in the database. |
+| Field names | camelCase in JSON (`itemId`, `assetTag`, `dueAt`, `totalItems`), snake_case in the database. |
 | Caller identity | Always from the token. No request carries a user id, role or `managed_by` value. |
 
 ### 10.2 Success responses
 
 | Case | Status | Body |
 |---|---|---|
-| Read | 200 | The resource or an array of resources |
+| Read | 200 | The resource, plain array (default for `GET /api/items` when `page`/`pageSize` are omitted), or `{ items, total, page, pageSize, totalPages }` when pagination params are requested (`D-29`) |
 | Creation | 201 | The created resource |
 | Action without content (logout) | 204 | Empty |
 
-Lists are returned as plain arrays in Sprint 1. Pagination is not required for the seeded catalog and is reconsidered with search in Sprint 3 (NFR-09).
+`GET /api/items` preserves plain-array responses by default for `NFR-12` backward compatibility, and switches to deterministic `ORDER BY created_at ASC, id ASC` pagination when either `page` (default `1`) or `pageSize` (`1..100`, default `20`) is provided (`D-29`, `S3-05`).
 
 ### 10.3 Error format
 
@@ -610,12 +645,13 @@ Every error has the same body:
 
 | Status | Codes (examples) | Used when |
 |---|---|---|
+| 400 | `INVALID_JSON` | Malformed JSON request body (`errorHandler` catches body-parser `SyntaxError`, `D-32`) |
 | 401 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS` | Missing, invalid, expired or revoked token; wrong login |
 | 403 | `FORBIDDEN_ROLE` | Role not allowed for the operation |
 | 404 | `NOT_FOUND` | Record absent or outside the caller's scope |
-| 409 | `ITEM_UNAVAILABLE`, `REQUEST_NOT_PENDING`, `DUPLICATE_PENDING_REQUEST`, `ACTIVE_LOAN_EXISTS`, `DUPLICATE_ASSET_TAG` | Conflict with the current state or duplicate asset tag |
-| 422 | `VALIDATION_ERROR` | Invalid input; may include a `details` array of field messages |
-| 500 | `INTERNAL_ERROR` | Unexpected failure |
+| 409 | `ITEM_UNAVAILABLE`, `REQUEST_NOT_PENDING`, `DUPLICATE_PENDING_REQUEST`, `ACTIVE_LOAN_EXISTS`, `DUPLICATE_ASSET_TAG`, `LOAN_NOT_ACTIVE`, `ITEM_ON_LOAN`, `INVALID_TRANSITION` | Conflict with current entity state or unique database constraint |
+| 422 | `VALIDATION_ERROR` | Invalid input (Zod schema or invalid UUID parameter); may include `details` |
+| 500 | `INTERNAL_ERROR` | Unexpected failure (generic message only) |
 
 Rules:
 
@@ -654,15 +690,17 @@ Test IDs are assigned in the feature contracts (Issues #6 to #8).
 
 This section applies to every screen. It implements NFR-07 and the role-based navigation of the SPA. The UI never enforces authorization: it only reflects what the API allows, and every rule is enforced by the backend (section 8).
 
-### 11.1 Screens and navigation (Sprint 1)
+### 11.1 Screens and navigation (Final Sprint 3)
 
 | Screen | Route | Borrower | Custodian | Feature |
 |---|---|---|---|---|
 | Login | `/login` | Public | Public | F-01 |
-| Catalog | `/items` | Yes | Yes (plus "Add item") | F-03 |
-| My requests and loans | `/my` | Yes | Hidden | F-04, F-06 |
-| Requests to process | `/manage/requests` | Hidden | Yes | F-05, F-06 |
-| Active loans | `/manage/loans` | Hidden | Yes | F-06 |
+| Catalog | `/items` | Yes (search `q`, filter `status`/`category`) | Yes (search/filter + Add/Edit/Category/Maintenance/Retire) | F-03, F-10, F-11 |
+| My requests and loans | `/my` | Yes (cancel `PENDING`, search/filter loans, view `dueAt`/`OVERDUE`) | Hidden | F-04, F-06, F-08, F-09, F-11 |
+| Requests to process | `/manage/requests` | Hidden | Yes (`dueDays` 1–30 checkout, reject with `reason`) | F-05, F-06, F-08, F-09 |
+| Active loans | `/manage/loans` | Hidden | Yes (search/filter `status`/`overdue`/`q`, record return) | F-06, F-07, F-08, F-11 |
+| Inventory summary | `/manage/summary` | Hidden | Yes (KPI cards & `dueAt ASC` overdue loans table + retry) | F-12 |
+| Not found fallback | `*` | Yes | Yes | UI shell |
 
 - The navigation bar shows only the entries of the current role, read from `GET /api/auth/me`. It also shows the user's display name and a **Log out** button.
 - An unauthenticated visitor is redirected to `/login`. After login, the user lands on `/items`.
@@ -694,29 +732,30 @@ This section applies to every screen. It implements NFR-07 and the role-based na
 |---|---|
 | Client-side checks | Required fields and length hints only, to help the user. They are not trusted: the server always validates (section 10.4). |
 | Login form | One generic message for invalid credentials, identical for an unknown user and a wrong password (FR-01). The password field is never prefilled or logged. |
-| Add item form | Fields: asset tag, name, description. `managed_by` is never sent (BR-08). |
-| Request action | Button "Request" on an `AVAILABLE` item. Disabled for `ON_LOAN` items, but the server still rejects the call (BR-02). |
-| Checkout action | Button "Check out" on a `PENDING` request in the custodian's list. |
+| Add / Edit item form | Fields: asset tag (on create), name, description, optional category (`1–50` chars, blank clears on edit). `managed_by` is never sent (BR-08). |
+| Request action | Button "Request" on an `AVAILABLE` item; non-`AVAILABLE` items cannot be borrowed and the server enforces `BR-02` (`409`). |
+| Checkout & reject actions | Custodian sets `dueDays` (visible label "Due days", default 7, 1–30) before checkout, or enters a mandatory rejection `reason`. |
 
 ### 11.5 Accessibility and consistency
 
-- Status values are shown as text, never by color alone.
-- Every form control has a visible label.
-- The same component displays loading, empty and error states on all screens.
-- Contrast compliance (NFR-11) is verified in Sprint 3.
+- Status and `OVERDUE` badges are always rendered as uppercase text labels, never by color alone.
+- Every form control has an explicit visible label or `aria-label` (including `Due days`, category, and filter controls).
+- Shared `LoadingState`, `EmptyState`, and `ErrorState` components render consistent loading, empty, and error/retry states across all screens (`S3-07`, `S3-10`).
+- Contrast compliance (`NFR-11`, WCAG 2.1 AA `>= 4.5:1`) was hardened in `frontend/src/index.css` and verified automatically in `S3-08` (`D-32`).
 
 ### 11.6 Verification
 
 | Requirement | Verified by |
 |---|---|
-| NFR-07 | E2E test on selected screens: loading, empty and error states, and display of a server rejection reason |
+| NFR-07 | Playwright E2E tests covering loading, empty, and error+retry states, Add Item (`TEST-45`), Request button (`TEST-57`), `/manage/summary` (`TEST-164`), and UI states (`TEST-168`, `TEST-169`) |
+| NFR-11 | Automated CSS token contrast ratio test (`TEST-165`) and Playwright label/badge check (`TEST-166`) (`S3-08`) |
 | FR-02 | E2E: after logout the user is back on `/login` and a protected screen is not reachable |
 
-Test IDs are assigned in the contracts of Issues #6 to #8 and in the E2E work of Issue #14.
+---
 
-## 12. Configuration and deployment plan
+## 12. Configuration and deployment architecture
 
-This section covers NFR-04 (externalized configuration, no committed secret) and NFR-10 (clean checkout, ready for Docker). The Docker packaging, CI/CD and GCP deployment are delivered in Lab 5; this section fixes the design they rely on.
+This section covers NFR-04 (externalized configuration, no committed secret) and NFR-10 (clean checkout, Docker/Cloud Run deployment delivered in Lab 5 and maintained through Sprint 3).
 
 ### 12.1 Configuration principles
 
@@ -737,8 +776,9 @@ This section covers NFR-04 (externalized configuration, no committed secret) and
 | `JWT_SECRET` | Yes | `change-me-use-a-long-random-value` | HS256 signing key (section 9.2); at least 32 characters | Yes |
 | `JWT_EXPIRES_IN_MINUTES` | No (default 60) | `60` | Token lifetime (NFR-06); shortened in tests | No |
 | `SEED_DEMO_PASSWORD` | Seed only | `change-me-demo` | Password given to the demo accounts by the seed (section 7.3) | Yes |
-| `CORS_ORIGIN` | Yes in production | `http://localhost:5173` | Allowed browser origin of the SPA | No |
-| `VITE_API_URL` | Frontend build | `http://localhost:3000` | API base URL compiled into the SPA | No |
+| `CORS_ORIGIN` | No (default `http://localhost:5173`) | `http://localhost:5173` | Allowed browser origin in split-origin dev | No |
+| `VITE_API_URL` | No (default `http://localhost:3000`) | `http://localhost:3000` | API base URL compiled into the SPA (dev/build) | No |
+| `CLIENT_DIST_PATH` | No (defaults to `../frontend/dist`, `/app/frontend/dist` in Docker) | `/app/frontend/dist` | Directory containing built Vite SPA served by Express in production | No |
 
 The test environment uses `DATABASE_URL` pointing to `inventory_test` (section 7.1). Real values are never written in the PDF, the README or Git; demo credentials are shared through the private course handoff.
 
@@ -765,40 +805,34 @@ The test environment uses `DATABASE_URL` pointing to `inventory_test` (section 7
 | Migrations | `prisma migrate deploy` is run as an explicit step before starting the new API version, never by `db push`. |
 | Reproducible build | npm lock files committed; Node version pinned in `.nvmrc` and `engines`. |
 
-### 12.5 Planned Docker packaging (Lab 5)
+### 12.5 Implemented Docker packaging (Lab 5, maintained S2–S3)
 
-| Image | Content |
+| Layer | Content |
 |---|---|
-| `api` | Multi-stage build: install and compile TypeScript, then a slim runtime image with production dependencies, running as a non-root user. |
-| `web` | Multi-stage build: compile the SPA with Vite, then serve the static files with a small web server. |
-| Database | Official PostgreSQL 16 image for local compose; a managed instance in the cloud. |
+| Single multi-stage `Dockerfile` | Builds `backend` TypeScript + Prisma client and `frontend` Vite SPA into a single Node.js runtime image running as non-root `node` on `PORT` (default `3000`). In production (`NODE_ENV=production`), `backend/dist/server.js` serves both `/api/*` and the static SPA (`CLIENT_DIST_PATH=/app/frontend/dist`), exposing `/health` and `/api/ready`. |
+| Migrations & seed execution | Runs cleanly via `npx prisma migrate deploy` and `npm run db:seed` using the same image (`s9bc98308-migrate` Cloud Run Job). |
 
-A compose file starts the three components locally with variables from `.env`. The goal is a working container from a fresh clone with documented commands only.
+### 12.6 Implemented GCP deployment (Lab 5, maintained S2–S3)
 
-### 12.6 Planned GCP deployment (Lab 5)
-
-| Component | Planned GCP service | Notes |
+| Component | GCP service | Notes |
 |---|---|---|
-| API container | Cloud Run | Stateless, scales to zero, configured by environment variables |
-| Frontend | Cloud Run (static container) or Cloud Storage with a CDN | To be chosen in Lab 5 |
-| Database | Cloud SQL for PostgreSQL | Automated backups, data survives restarts and redeployments |
-| Secrets | Secret Manager | `DATABASE_URL`, `JWT_SECRET` injected as environment variables at deployment |
-| Images | Artifact Registry | Built and pushed by the pipeline |
-| Delivery | CI/CD from GitHub (for example GitHub Actions) | Build and tests on each PR; deploy accepted releases from `main`; failed required checks block the merge |
-
-The GCP access method is provided with the Lab 5 instructions, so this plan is provisional and will be revised then. Any change is recorded as a new decision.
+| API + SPA container | Cloud Run (`s9bc98308`) | Single-origin stateless service scaling to zero (`min-instances=0`), configured via env vars and Secret Manager |
+| Database | Cloud SQL for PostgreSQL | Managed persistent instance; schema managed via `s9bc98308-migrate` before traffic switch |
+| Secrets | Secret Manager | `DATABASE_URL`, `JWT_SECRET`, and `SEED_DEMO_PASSWORD` injected at runtime |
+| Images | Artifact Registry | Built and pushed by GitHub Actions workflows |
+| Delivery & Verification | `.github/workflows/ci-docker.yml` + `deploy.yml` | PRs to `sprint-1/2/3-staging` and `main` run Vitest, `npm run build`, Playwright E2E, `deploy/tests`, and Docker build; `deploy.yml` deploys accepted releases on `main` and runs `deploy/smoke_test.py` (`NFR-15`) |
 
 ### 12.7 Release flow
 
-`feature branch` → PR into `sprint-1-staging` (reviewed by the teammate) → integration and acceptance checks → reviewed release PR into `main` → tag `v1.0-sprint1` → (Lab 5) pipeline deploys from `main`.
+`feature branch` → PR into `sprint-<N>-staging` (reviewed by peer + green CI) → integration & RC validation → reviewed release PR into `main` → immutable tag (`v1.0-sprint1`, `v2.0-sprint2`, `v3.0-final`) → `deploy.yml` builds, migrates, and deploys to Cloud Run.
 
 ### 12.8 Verification
 
 | Requirement | Verified by |
 |---|---|
-| NFR-04 | Repository inspection (`.env` ignored, `.env.example` complete) and a clean-clone setup run from the README |
-| NFR-10 | README run-through in Sprint 1; container build in Lab 5 |
-| NFR-03 | Integration test: create data, restart the application, read the data |
+| NFR-04 | Repository inspection (`.env` ignored, `.env.example` complete), `gitleaks` history scan, and clean-clone setup (`README.md`) |
+| NFR-10 | Documented setup in `README.md` (`S3-14`, `DEF-S1-03`) and multi-stage `Dockerfile` build in CI |
+| NFR-03 | Automated restart-persistence integration test (`backend/tests/integration/restart-persistence.test.ts`, `S3-11`, `DEF-S1-01`) and Cloud SQL persistence check |
 
 ---
 
@@ -808,3 +842,4 @@ The GCP access method is provided with the Lab 5 instructions, so this plan is p
 |---|---|---|---|
 | 0.1 | 03/11/2026 | Sections 1 to 7: architecture, stack, structure, data model, rule enforcement, database setup and seed | Léo |
 | 0.2 | 04/11/2026 | sections 8 to 12 : permissions, authentication, API, UI, configuration | Baptiste |
+| 2.0 | 2026-12-10 | Issue S3-15 (#119): updated system SDS to final Sprint 3 architecture (`inventory` module, all 6 Prisma migrations & search indexes, full Sprint 1–3 endpoints and permission matrix, `400 INVALID_JSON`, optional pagination, `/manage/summary`, WCAG 2.1 AA, and implemented Docker/Cloud Run setup) | Baptiste |
