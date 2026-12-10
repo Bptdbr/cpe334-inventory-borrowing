@@ -389,3 +389,9 @@ a:focus, button:focus, input:focus, select:focus {
 .filter-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; margin: 1rem 0; padding: 0.75rem 1rem; background-color: #f8fafc; border: 1px solid var(--color-border); border-radius: 6px; }
 .filter-field { display: flex; flex-direction: column; min-width: 12rem; flex: 1 1 12rem; }
 .filter-checkbox { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 500; font-size: 0.95rem; padding-bottom: 0.55rem; cursor: pointer; }
+.summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 1rem; margin: 1.25rem 0; }
+.summary-card { display: flex; flex-direction: column; gap: 0.35rem; padding: 1rem 1.15rem; background-color: #ffffff; border: 1px solid var(--color-border); border-radius: 8px; }
+.summary-card-label { font-size: 0.85rem; font-weight: 600; color: #334155; }
+.summary-card-value { font-size: 1.75rem; font-weight: 700; color: #0f172a; line-height: 1.2; }
+.summary-card-overdue { border-color: #fca5a5; background-color: #fef2f2; }
+.summary-card-overdue .summary-card-label, .summary-card-overdue .summary-card-value { color: #991b1b; }

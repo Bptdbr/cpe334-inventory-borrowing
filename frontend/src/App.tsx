@@ -7,6 +7,7 @@ import { CatalogPage } from "./pages/CatalogPage";
 import { MyRequestsPage } from "./pages/MyRequestsPage";
 import { ManageRequestsPage } from "./pages/ManageRequestsPage";
 import { ManageLoansPage } from "./pages/ManageLoansPage";
+import { InventorySummaryPage } from "./pages/InventorySummaryPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 
 export function App() {
@@ -32,6 +33,7 @@ export function App() {
               <Route element={<ProtectedRoute allowedRoles={["CUSTODIAN"]} />}>
                 <Route path="/manage/requests" element={<ManageRequestsPage />} />
                 <Route path="/manage/loans" element={<ManageLoansPage />} />
+                <Route path="/manage/summary" element={<InventorySummaryPage />} />
               </Route>
 
               {/* Default redirects */}

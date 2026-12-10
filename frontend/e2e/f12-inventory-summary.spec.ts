@@ -49,10 +49,9 @@ test.describe("Inventory summary UI (Issue S3-07, F-12, AC-95)", () => {
     await expect(overdueRow).toContainText("borrower1");
 
     // Verify error state + Retry recovery
-    let failOnce = true;
+    let shouldFail = true;
     await page.route("**/api/inventory/summary", async (route) => {
-      if (failOnce) {
-        failOnce = false;
+      if (route.request().method() === "GET" && shouldFail) {
         await route.fulfill({
           status: 500,
           contentType: "application/json",
@@ -65,8 +64,10 @@ test.describe("Inventory summary UI (Issue S3-07, F-12, AC-95)", () => {
 
     await page.reload();
     await expect(page.getByTestId("error-state")).toBeVisible();
+    shouldFail = false;
     await page.getByTestId("retry-button").click();
     await expect(page.getByTestId(`overdue-loan-row-${item.assetTag}`)).toBeVisible();
+    await page.unroute("**/api/inventory/summary");
 
     // Borrower does not see Inventory Summary link and gets 403 forbidden screen on direct URL
     await page.click("[data-testid='logout-button']");
