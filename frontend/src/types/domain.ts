@@ -15,6 +15,7 @@ export interface PersonRef {
 
 export interface CatalogItem extends ItemRef {
   description: string;
+  category: string | null;
   status: ItemStatus;
   managedBy: string;
   createdAt: string;

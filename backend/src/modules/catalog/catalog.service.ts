@@ -13,6 +13,7 @@ const itemSelect = {
   assetTag: true,
   name: true,
   description: true,
+  category: true,
   status: true,
   managedBy: true,
   createdAt: true,
@@ -22,6 +23,9 @@ export async function listItems(filter: CatalogFilterInput = {}) {
   const where: Prisma.ItemWhereInput = {};
   if (filter.status) {
     where.status = filter.status;
+  }
+  if (filter.category) {
+    where.category = { equals: filter.category, mode: "insensitive" };
   }
   if (filter.q) {
     where.OR = [
@@ -44,6 +48,7 @@ export async function createItem(input: CreateItemInput, custodianId: string) {
         assetTag: input.assetTag,
         name: input.name,
         description: input.description ?? "",
+        category: input.category ?? null,
         status: ItemStatus.AVAILABLE,
         managedBy: custodianId,
       },
@@ -73,9 +78,10 @@ export async function updateItem(itemId: string, input: UpdateItemInput, custodi
       throw new AppError(409, "INVALID_TRANSITION", "Retired items cannot be edited.");
     }
 
-    const data: { name?: string; description?: string } = {};
+    const data: { name?: string; description?: string; category?: string | null } = {};
     if (input.name !== undefined) data.name = input.name;
     if (input.description !== undefined) data.description = input.description;
+    if (input.category !== undefined) data.category = input.category;
 
     const updated = await tx.item.updateMany({
       where: {

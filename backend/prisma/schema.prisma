@@ -52,6 +52,7 @@ model Item {
   assetTag    String        @unique @map("asset_tag") @db.VarChar(30)
   name        String        @db.VarChar(100)
   description String        @default("") @db.Text
+  category    String?       @db.VarChar(50)
   status      ItemStatus    @default(AVAILABLE)
   managedBy   String        @map("managed_by") @db.Uuid
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz
