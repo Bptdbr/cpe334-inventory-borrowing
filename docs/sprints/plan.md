@@ -1,9 +1,9 @@
 # Three-Sprint Plan
 
 **Product:** Equipment Inventory and Borrowing System (Theme 2), CPE 334, Semester 1/2026  
-**Related Issue:** #3  
-**Version:** 1.1  
-**Last updated:** 2026-11-05  
+**Related Issue:** #3, S3-03 (#107)  
+**Version:** 1.2  
+**Last updated:** 2026-12-10  
 
 The plan covers the whole product baseline of `docs/srs.md`. Feature IDs come from `docs/features.md`; requirement coverage is shown in `docs/traceability.md`. The allocation of Sprints 2 and 3 follows decision D-11 and the SRS, and is provisional until reviewed at the start of Sprint 2. Any change is recorded in section 6.
 
@@ -69,13 +69,19 @@ Together the three sprints cover every feature of the inventory (F-01 to F-14) a
 
 | Feature | Requirements | Depends on |
 |---|---|---|
-| F-11 Catalog search, categories and filtering | FR-15, FR-21, NFR-09 | F-03 |
-| F-12 Inventory summary and overdue report | FR-16 | F-08 |
-| F-13 Hardening and accessibility | NFR-11, failure handling, usability, regression | All |
+| F-11 Catalog search, categories and filtering | FR-15, FR-22 (`D2` checkpoint per `D-27`); FR-21, NFR-09 (final S3); D-28, D-29, D-30 | F-03, F-06, F-08, F-10 |
+| F-12 Inventory summary and overdue report | FR-16, BR-03, NFR-01, NFR-05, NFR-07, D-31 | F-08, F-10 |
+| F-13 Hardening and accessibility | NFR-05, NFR-07, NFR-11, NFR-12, DEF-S1-02, D-32 | All |
+| SYS-01 / DEF-S1-01, DEF-S1-03 | FR-18, NFR-01, NFR-03, NFR-04, NFR-08, NFR-15 | F-01..F-13 |
+
+**Sprint 3 delivery structure (Issues S3-01 to S3-22, base branch `sprint-3-staging`):**
+- **Process & documentation foundations (`S3-01`–`S3-03`, `S3-22`):** protected `sprint-3-staging` workflow, traceability `v2.3` on `8b1c23d`, decisions `D-28`–`D-32` with `F-11`–`F-13` contracts `v1.1`, and integration STS / final UAT cases.
+- **Feature & hardening implementation (`S3-04`–`S3-13`):** `F-11` categories (`S3-04`) and 500-item indexed performance + optional pagination (`S3-05`); `F-12` custodian summary API (`S3-06`) and `/manage/summary` UI (`S3-07`); `F-13` WCAG 2.1 AA contrast/labels (`S3-08`), uniform error handling without stack traces (`S3-09`), UI states/E2E closing `DEF-S1-02` (`S3-10`); automated restart-persistence test closing `DEF-S1-01` (`S3-11`); E2E for `F-11` categories/`F-12` (`S3-12`); post-Sprint 1 endpoint access matrix (`S3-13`).
+- **Release, UAT, and final delivery (`S3-14`–`S3-21`):** final README (`S3-14`, `DEF-S1-03`), SRS/features/SDS/change-register/final DoD (`S3-15`), RC `v3.0-rc1` integration (`S3-17`), independent partner UAT & re-test (`S3-16`), `v3.0-final` release + GCP deploy/durability check (`S3-18`), final traceability (`S3-19`), ≤ 4 min video (`S3-20`), and final PDF (`S3-21`).
 
 **Completion outcome:**
-- By 29 Nov: Sprint 3 contracts, demonstrated working progress and an explicit remaining-work list.
-- By 13 Dec: all features complete, regression tests passing, defects from UAT corrected, deployed final release.
+- By 29 Nov (`v2.0-sprint2`, `8b1c23d`): Sprint 3 contracts (`F-11`–`F-13` v1.0), working `F-11` search/filter slice (`FR-15`, `FR-22`) tested in Vitest + Playwright, and remaining-work list (`docs/remaining-work.md`).
+- By 13 Dec (`v3.0-final`): all features (`F-01`–`F-13`) complete under reviewed `v1.1` contracts, 100% passing Vitest + Playwright suite with 0 failed / 0 skipped (`NFR-12`), `DEF-S1-01..03` resolved, partner UAT passed, deployed final release on GCP Cloud Run, and final PDF + video submitted.
 
 ## 5. Non-sprint work in the course schedule
 
@@ -99,3 +105,4 @@ Lab work happens alongside Sprint 2, so its Issues and PRs are labelled and iden
 |---|---|---|---|
 | 1.0 | 2026-11-03 | Initial three-sprint plan | Baptiste |
 | 1.1 | 2026-11-05 | Added F-14 (FR-19, BR-13); allocated FR-20, FR-21; removed instructor wording | Léo |
+| 1.2 | 2026-12-10 | Issue S3-03 (#107): updated Sprint 3 section with Deliverable 2 `v2.0-sprint2` checkpoint status, `D-28`–`D-32` alignment, and `S3-01`–`S3-22` delivery structure | Baptiste |
