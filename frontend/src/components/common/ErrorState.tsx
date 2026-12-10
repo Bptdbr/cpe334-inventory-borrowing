@@ -25,6 +25,7 @@ export function ErrorState({
           type="button"
           onClick={onRetry}
           className="btn btn-secondary state-action-btn"
+          data-testid="retry-button"
         >
           Retry
         </button>

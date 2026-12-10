@@ -78,3 +78,27 @@ export interface ManagedLoan {
   borrower: PersonRef;
   item: ItemRef;
 }
+
+// GET /api/inventory/summary (custodian, F-12)
+export interface InventorySummaryCounts {
+  totalItems: number;
+  available: number;
+  onLoan: number;
+  maintenance: number;
+  retired: number;
+  overdue: number;
+}
+
+export interface OverdueLoanSummary {
+  id: string;
+  itemId: string;
+  dueAt: string;
+  checkedOutAt: string;
+  item: ItemRef;
+  borrower: PersonRef;
+}
+
+export interface InventorySummary {
+  counts: InventorySummaryCounts;
+  overdueLoans: OverdueLoanSummary[];
+}
