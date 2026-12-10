@@ -1,0 +1,21 @@
+Issue: S3-12 (#116) — F-11 Categories & F-12 Inventory Summary E2E (AC-90, AC-92, AC-93, AC-95)
+Base HEAD: 6228c27
+
+> npm run test:e2e --workspace=frontend -- e2e/f11-categories-f12-summary.spec.ts
+Running 2 tests using 1 worker
+  ok 1 F-11 AC-90: custodian adds, edits, clears, and filters item categories; borrower filters catalog without edit controls (5.0s)
+  ok 2 F-12 AC-92, AC-93, AC-95: custodian /manage/summary reflects all status deltas, excludes foreign custodian & RETURNED loans, sorts overdue by dueAt ASC, and blocks borrower (8.6s)
+  2 passed (23.0s)
+
+> npm test
+ Test Files  34 passed (34)
+      Tests  164 passed (164)
+   Duration  81.94s
+
+> npm run build
+> backend@1.0.0 build -> tsc (exit 0)
+> frontend@1.0.0 build -> tsc && vite build (49 modules transformed, built in 2.19s)
+
+> npm run test:e2e
+Running 32 tests using 1 worker
+  32 passed (1.3m)
