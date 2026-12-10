@@ -4,9 +4,9 @@
 **Course:** CPE 334, Semester 1/2026  
 **Team:** DUBROEUCQ Baptiste [69540460002] and LEPOUTRE Léo [69540460045]  
 **Repository:** https://github.com/Bptdbr/cpe334-inventory-borrowing  
-**Related Issue:** S2-02 (#65)  
-**Version:** 1.0  
-**Last updated:** 2026-12-05  
+**Related Issue:** S2-02 (#65), S2-17 (#70)  
+**Version:** 1.1  
+**Last updated:** 2026-12-07  
 
 This register tracks baseline continuity from Sprint 1, approved baseline revisions, inherited open points, and findings from Labs 5, 6, and 7 for Deliverable 2 Part A.
 
@@ -34,8 +34,8 @@ This register tracks baseline continuity from Sprint 1, approved baseline revisi
 
 | ID | Source | Affected Requirement / Feature | Description | Accepted Decision | Status | Fix / Target Release | Re-test Result |
 |---|---|---|---|---|---|---|---|
-| **CHG-01** | Sprint 2 planning (`S2-01`, #64) | `FR-19`, `BR-13`, `F-14`, `D-15` | Remove the intermediate `APPROVED` request step in Sprint 2; keep Sprint 1 direct `PENDING` → checkout → `FULFILLED` flow while adding explicit custodian rejection (`REJECTED` with reason) and borrower cancellation (`CANCELLED`). | `D-22` (supersedes `D-15`) and `D-25` in `docs/decisions.md` v2.0 | Resolved in `docs/decisions.md`; SRS/traceability update in `S2-03` | `v2.0-sprint2` (planned) | Pending (`S2-03`, `S2-14`) |
-| **CHG-02** | Sprint 2 planning (`S2-01`, #64) | `FR-13`, `FR-14`, `BR-10`, `F-08` | Fix `due_at` at checkout (default 7 days, bounds 1–30 days); compute `OVERDUE` at read time (`status = ACTIVE AND now > due_at`), never stored; use injectable `Clock` for testing. | `D-24` (resolves `G-04`, `G-05`) | Resolved in decisions; implementation in `S2-08` | `v2.0-sprint2` (planned) | Pending (`S2-08`) |
+| **CHG-01** | Sprint 2 planning (`S2-01`, #64) | `FR-19`, `BR-13`, `F-14`, `D-15` | Remove the intermediate `APPROVED` request step in Sprint 2; keep Sprint 1 direct `PENDING` → checkout → `FULFILLED` flow while adding explicit custodian rejection (`REJECTED` with reason) and borrower cancellation (`CANCELLED`). | `D-22` (supersedes `D-15`) and `D-25` in `docs/decisions.md` v2.0 | Implemented in `S2-09` (PR #92) & `docs/srs.md` v2.0; verified end-to-end on `v2.0-sprint2` (`8b1c23d`) | `v2.0-sprint2` (`8b1c23d`) | Verified (`int/request-reject-cancel.test.ts`, `e2e/f09-request-reject-cancel.spec.ts`, `fig4_f09_rejected_reason_my.png`) |
+| **CHG-02** | Sprint 2 planning (`S2-01`, #64) | `FR-13`, `FR-14`, `BR-10`, `F-08` | Fix `due_at` at checkout (default 7 days, bounds 1–30 days); compute `OVERDUE` at read time (`status = ACTIVE AND now > due_at`), never stored; use injectable `Clock` for testing. | `D-24` (resolves `G-04`, `G-05`) | Implemented in `S2-08` (PR #91) with backfill migration for Sprint 1 loans; verified on `8b1c23d` & live Cloud Run | `v2.0-sprint2` (`8b1c23d`) | Verified (`unit/overdue.test.ts`, `int/due-date-overdue.test.ts`, `e2e/f08-due-date-overdue.spec.ts`, live `EQ-001` due `13/12/2026`) |
 | **CHG-03** | Sprint 2 setup (`S2-02`, PR #62) | `SYS-01`, CI (`ci-docker.yml`) | Add `sprint-2-staging` and `sprint-3-staging` to `on.pull_request.branches` in `.github/workflows/ci-docker.yml` so Sprint 2/3 PRs trigger `test-and-docker`. `deploy.yml` stays `main`-only. | Accepted and merged in PR #62 (`b2a20d5`) | Resolved | Sprint 2 staging (`b2a20d5`) | Passed (`test-and-docker` green on PR #63) |
 
 ### 2.2 Sprint 1 Inherited Open Items & Technical Debt
@@ -44,7 +44,7 @@ This register tracks baseline continuity from Sprint 1, approved baseline revisi
 |---|---|---|---|---|---|---|---|
 | **DEF-S1-01** | Sprint 1 Traceability (`G-13`) | `FR-18`, `NFR-03`, `F-03` | `TEST-40` to `TEST-44` (seed repeatability and persistence across restart) were verified manually (`M-1`, `M-2`) rather than automated in Vitest. | Automate or verify in Sprint 2 integration/regression suite | Remaining | `v2.0-sprint2` (`S2-14` / `S2-15`) | Pending |
 | **DEF-S1-02** | Sprint 1 Traceability (`G-09`, `G-12`, `G-14`) | `F-03`, `F-04`, `NFR-07` | Add item form (`TEST-45`), Request button (`TEST-57`), and dedicated UI loading/empty state checks lack dedicated E2E tests. | Cover critical journeys in `S2-14` E2E or keep disclosed in Sprint 2/3 hardening (`F-13`) | Remaining | `v2.0-sprint2` / Sprint 3 | Pending |
-| **DEF-S1-03** | Sprint 1 `README.md` | `SYS-01`, `NFR-04` | Root scripts `db:migrate`, `db:seed`, `db:reset` do not load root `.env`; `dotenv-cli` workaround is documented instead. | Fix script env loading or keep documented in `README.md` for `S2-15` | Remaining | `v2.0-sprint2` (`S2-15`) | Pending |
+| **DEF-S1-03** | Sprint 1 `README.md` | `SYS-01`, `NFR-04` | Root scripts `db:migrate`, `db:seed`, `db:reset` do not load root `.env`; `dotenv-cli` workaround is documented instead. | Keep documented setup & `S2-15` `.env.example` / `README.md` (`S2-15`) | Documented workaround; workspace script requires `.env.test` / `DATABASE_URL` | `v2.0-sprint2` (`8b1c23d`) | Open (documented in `README.md` & Deliverable 2 Part E; tracked for Sprint 3 `S3-01`/`S3-03`) |
 | **DEF-S1-04** | Sprint 1 Decision `D-21` | `F-01`, `NFR-01` | JWT stored in `sessionStorage` (script-readable) and no login rate limiting. | Accepted course-project limitation (`D-21`, synthetic data only) | Accepted | Deferred (`F-13` review if needed) | n/a |
 
 ### 2.3 Findings from Labs 5, 6, and 7
@@ -77,3 +77,4 @@ This register tracks baseline continuity from Sprint 1, approved baseline revisi
 | Version | Date | Change | Author |
 |---|---|---|---|
 | 1.0 | 2026-12-05 | Initial change and defect register for Issue S2-02 (Sprint 1 continuity, baseline revisions, Lab 5–7 status) | Léo |
+| 1.1 | 2026-12-07 | Record verified `v2.0-sprint2` (`8b1c23d`) re-test outcomes for `CHG-01`, `CHG-02`, and `DEF-S1-03` for Issue S2-17 | Baptiste |
