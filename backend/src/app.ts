@@ -8,6 +8,7 @@ import { authRouter } from "./modules/auth/auth.routes.js";
 import { catalogRouter } from "./modules/catalog/catalog.routes.js";
 import { requestsRouter } from "./modules/requests/requests.routes.js";
 import { checkoutRouter, loansRouter } from "./modules/loans/loans.routes.js";
+import { inventoryRouter } from "./modules/inventory/inventory.routes.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler.js";
 
 export const app = express();
@@ -38,6 +39,7 @@ app.use("/api/items", catalogRouter);
 app.use("/api/requests", requestsRouter);
 app.use("/api/requests", checkoutRouter);
 app.use("/api/loans", loansRouter);
+app.use("/api/inventory", inventoryRouter);
 
 // In production, serve static frontend assets with SPA fallback for client routes
 if (config.NODE_ENV === "production" || process.env.NODE_ENV === "production") {
