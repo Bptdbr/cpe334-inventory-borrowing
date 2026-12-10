@@ -1,0 +1,21 @@
+Issue: S3-11 (#115) — DEF-S1-01, FR-18, NFR-03, AC-25..AC-27, TEST-40..TEST-44
+Base HEAD: 1fb8b4b
+
+> npm run test --workspace=backend -- tests/integration/restart-persistence.test.ts
+ ✓ tests/integration/restart-persistence.test.ts (3 tests) 4771ms
+   ✓ TEST-40, TEST-41, TEST-42: seed creates baseline accounts/items/loan and second consecutive run is idempotent
+   ✓ TEST-43: created and mutated items, requests, loans, and revoked tokens persist across real backend process stop and restart
+   ✓ TEST-44: records inserted via one PrismaClient instance persist across disconnect and fresh PrismaClient connection
+
+> npm test
+ Test Files  34 passed (34)
+      Tests  164 passed (164)
+   Duration  80.63s
+
+> npm run build
+> backend@1.0.0 build -> tsc (exit 0)
+> frontend@1.0.0 build -> tsc && vite build (49 modules transformed, built in 2.40s)
+
+> npm run test:e2e
+Running 30 tests using 1 worker
+  30 passed (1.4m)
