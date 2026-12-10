@@ -61,6 +61,9 @@ model Item {
   requests    LoanRequest[]
   loans       Loan[]
 
+  @@index([name])
+  @@index([status])
+  @@index([category])
   @@map("items")
 }
 
