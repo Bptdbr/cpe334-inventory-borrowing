@@ -39,7 +39,7 @@ a:hover {
   color: var(--color-primary-hover);
 }
 
-a:focus, button:focus, input:focus, select:focus {
+a:focus, button:focus, input:focus, select:focus, textarea:focus {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
 }
@@ -370,12 +370,13 @@ a:focus, button:focus, input:focus, select:focus {
 .data-table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
 .data-table th, .data-table td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid #ddd; }
 .status-badge { display: inline-block; padding: 0.1rem 0.5rem; border: 1px solid currentColor; border-radius: 4px; font-size: 0.8rem; font-weight: 600; }
-.status-available, .status-fulfilled, .status-active { color: #1a7f37; }
-.status-pending, .status-maintenance { color: #9a6700; }
-.status-on_loan, .status-rejected { color: #cf222e; }
+.status-available, .status-fulfilled, .status-active { color: #166534; }
+.status-pending, .status-maintenance { color: #854d0e; }
+.status-on_loan, .status-rejected { color: #b91c1c; }
 .status-overdue { color: #991b1b; background-color: #fef2f2; margin-left: 0.35rem; }
 .status-returned, .status-cancelled, .status-retired { color: #475569; }
-.alert-success { background: #e6f4ea; color: #1a7f37; border: 1px solid #1a7f37; }
+.alert-success { background: #e6f4ea; color: #14532d; border: 1px solid #166534; }
+.inline-label { font-size: 0.85rem; font-weight: 500; color: var(--color-text); }
 .section-title { margin-top: 1.5rem; }
 .inline-form { display: grid; gap: 0.5rem; max-width: 28rem; margin: 1rem 0; }
 .action-group { display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
@@ -389,3 +390,9 @@ a:focus, button:focus, input:focus, select:focus {
 .filter-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; margin: 1rem 0; padding: 0.75rem 1rem; background-color: #f8fafc; border: 1px solid var(--color-border); border-radius: 6px; }
 .filter-field { display: flex; flex-direction: column; min-width: 12rem; flex: 1 1 12rem; }
 .filter-checkbox { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 500; font-size: 0.95rem; padding-bottom: 0.55rem; cursor: pointer; }
+.summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 1rem; margin: 1.25rem 0; }
+.summary-card { display: flex; flex-direction: column; gap: 0.35rem; padding: 1rem 1.15rem; background-color: #ffffff; border: 1px solid var(--color-border); border-radius: 8px; }
+.summary-card-label { font-size: 0.85rem; font-weight: 600; color: #334155; }
+.summary-card-value { font-size: 1.75rem; font-weight: 700; color: #0f172a; line-height: 1.2; }
+.summary-card-overdue { border-color: #fca5a5; background-color: #fef2f2; }
+.summary-card-overdue .summary-card-label, .summary-card-overdue .summary-card-value { color: #991b1b; }

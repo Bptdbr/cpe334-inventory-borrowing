@@ -15,6 +15,7 @@ export interface PersonRef {
 
 export interface CatalogItem extends ItemRef {
   description: string;
+  category: string | null;
   status: ItemStatus;
   managedBy: string;
   createdAt: string;
@@ -76,4 +77,28 @@ export interface ManagedLoan {
   overdue: boolean;
   borrower: PersonRef;
   item: ItemRef;
+}
+
+// GET /api/inventory/summary (custodian, F-12)
+export interface InventorySummaryCounts {
+  totalItems: number;
+  available: number;
+  onLoan: number;
+  maintenance: number;
+  retired: number;
+  overdue: number;
+}
+
+export interface OverdueLoanSummary {
+  id: string;
+  itemId: string;
+  dueAt: string;
+  checkedOutAt: string;
+  item: ItemRef;
+  borrower: PersonRef;
+}
+
+export interface InventorySummary {
+  counts: InventorySummaryCounts;
+  overdueLoans: OverdueLoanSummary[];
 }

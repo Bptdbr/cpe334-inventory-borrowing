@@ -13,6 +13,7 @@ const itemSelect = {
   assetTag: true,
   name: true,
   description: true,
+  category: true,
   status: true,
   managedBy: true,
   createdAt: true,
@@ -23,6 +24,9 @@ export async function listItems(filter: CatalogFilterInput = {}) {
   if (filter.status) {
     where.status = filter.status;
   }
+  if (filter.category) {
+    where.category = { equals: filter.category, mode: "insensitive" };
+  }
   if (filter.q) {
     where.OR = [
       { name: { contains: filter.q, mode: "insensitive" } },
@@ -30,10 +34,35 @@ export async function listItems(filter: CatalogFilterInput = {}) {
     ];
   }
 
+  const orderBy: Prisma.ItemOrderByWithRelationInput[] = [{ createdAt: "asc" }, { id: "asc" }];
+
+  if (filter.page !== undefined || filter.pageSize !== undefined) {
+    const page = filter.page ?? 1;
+    const pageSize = filter.pageSize ?? 20;
+    const [items, total] = await Promise.all([
+      prisma.item.findMany({
+        where,
+        select: itemSelect,
+        orderBy,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      prisma.item.count({ where }),
+    ]);
+
+    return {
+      items,
+      total,
+      page,
+      pageSize,
+      totalPages: total === 0 ? 0 : Math.ceil(total / pageSize),
+    };
+  }
+
   return prisma.item.findMany({
     where,
     select: itemSelect,
-    orderBy: { createdAt: "asc" },
+    orderBy,
   });
 }
 
@@ -44,6 +73,7 @@ export async function createItem(input: CreateItemInput, custodianId: string) {
         assetTag: input.assetTag,
         name: input.name,
         description: input.description ?? "",
+        category: input.category ?? null,
         status: ItemStatus.AVAILABLE,
         managedBy: custodianId,
       },
@@ -73,9 +103,10 @@ export async function updateItem(itemId: string, input: UpdateItemInput, custodi
       throw new AppError(409, "INVALID_TRANSITION", "Retired items cannot be edited.");
     }
 
-    const data: { name?: string; description?: string } = {};
+    const data: { name?: string; description?: string; category?: string | null } = {};
     if (input.name !== undefined) data.name = input.name;
     if (input.description !== undefined) data.description = input.description;
+    if (input.category !== undefined) data.category = input.category;
 
     const updated = await tx.item.updateMany({
       where: {

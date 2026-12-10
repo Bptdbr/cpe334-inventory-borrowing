@@ -68,6 +68,16 @@ export function Navbar() {
                       Active Loans
                     </NavLink>
                   </li>
+                  <li>
+                    <NavLink
+                      to="/manage/summary"
+                      className={({ isActive }) =>
+                        isActive ? "nav-link active" : "nav-link"
+                      }
+                    >
+                      Inventory Summary
+                    </NavLink>
+                  </li>
                 </>
               )}
             </ul>

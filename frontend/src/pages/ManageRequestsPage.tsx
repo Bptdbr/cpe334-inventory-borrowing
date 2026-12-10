@@ -140,12 +140,15 @@ export function ManageRequestsPage() {
                   {r.status === "PENDING" && (
                     <div className="action-stack">
                       <div className="action-group">
+                        <label className="inline-label" htmlFor={`due-days-${r.id}`}>
+                          Due days
+                        </label>
                         <input
+                          id={`due-days-${r.id}`}
                           type="number"
                           min={1}
                           max={30}
                           step={1}
-                          aria-label={`Due days for ${r.item.assetTag}`}
                           className="due-days-input"
                           data-testid={`due-days-input-${r.item.assetTag}`}
                           value={getDueDays(r.id)}
