@@ -89,7 +89,7 @@ test.describe("F-13 Accessibility and Contrast Hardening (Issue S3-08, NFR-11, A
     const statusAvailable = extractCssColor(css, /\.status-available[^{]*\{[^}]*color:\s*(#[0-9a-fA-F]{3,6})/);
     const statusPending = extractCssColor(css, /\.status-pending[^{]*\{[^}]*color:\s*(#[0-9a-fA-F]{3,6})/);
     const statusOnLoan = extractCssColor(css, /\.status-on_loan[^{]*\{[^}]*color:\s*(#[0-9a-fA-F]{3,6})/);
-    const statusOverdue = extractCssColor(css, /\.status-overdue\s*\{[^}]*color:\s*(#[0-9a-fA-F]{3,6})/);
+    const statusOverdue = extractCssColor(css, /\.status-overdue\s*\{[^}]*?(?<!-)color:\s*(#[0-9a-fA-F]{3,6})/);
     const statusOverdueBg = extractCssColor(css, /\.status-overdue\s*\{[^}]*background-color:\s*(#[0-9a-fA-F]{3,6})/);
     const statusReturned = extractCssColor(css, /\.status-returned[^{]*\{[^}]*color:\s*(#[0-9a-fA-F]{3,6})/);
     const alertSuccessFg = extractCssColor(css, /\.alert-success\s*\{[^}]*color:\s*(#[0-9a-fA-F]{3,6})/);
