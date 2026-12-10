@@ -1,0 +1,23 @@
+> npm test
+
+> cpe334-inventory-borrowing@1.0.0 test
+> npm run test --workspace=backend
+
+> backend@1.0.0 test
+> vitest run
+
+ ✓ tests/integration/error-handling.test.ts (3 tests) 636ms
+ ✓ tests/unit/error-handler.test.ts (4 tests) 7ms
+ ... (all 33 test files passed)
+
+ Test Files  33 passed (33)
+      Tests  161 passed (161)
+   Duration  71.41s
+
+> npm run build
+> backend@1.0.0 build -> tsc (exit 0)
+> frontend@1.0.0 build -> tsc && vite build (49 modules transformed, built in 2.63s)
+
+> npm run test:e2e
+Running 28 tests using 1 worker
+  28 passed (52.1s)
