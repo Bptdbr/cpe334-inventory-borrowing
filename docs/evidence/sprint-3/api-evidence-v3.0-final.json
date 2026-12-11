@@ -1,0 +1,92 @@
+{
+  "version": "v3.0-final (846f105)",
+  "capturedAt": "2026-12-11T04:35:11.826Z",
+  "liveGcp": {
+    "url": "https://s9bc98308-4d7hbszvwq-as.a.run.app",
+    "health": {
+      "status": "ok",
+      "timestamp": "2026-12-11T04:35:11.104Z"
+    },
+    "ready": {
+      "status": "unready"
+    },
+    "anonItems": {
+      "status": 401,
+      "body": {
+        "error": {
+          "code": "UNAUTHENTICATED",
+          "message": "Authentication is required."
+        }
+      }
+    }
+  },
+  "localV3Final": {
+    "borrowerSummary403": {
+      "status": 403,
+      "body": {
+        "error": {
+          "code": "FORBIDDEN_ROLE",
+          "message": "You are not allowed to do this."
+        }
+      }
+    },
+    "foreignCustodianPatch404": {
+      "status": 404,
+      "body": {
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "This record was not found."
+        }
+      }
+    },
+    "onLoanRetire409": {
+      "status": 409,
+      "body": {
+        "error": {
+          "code": "ITEM_ON_LOAN",
+          "message": "An item on loan cannot change status."
+        }
+      }
+    },
+    "malformedJson400": {
+      "status": 400,
+      "body": {
+        "error": {
+          "code": "INVALID_JSON",
+          "message": "Malformed JSON request body."
+        }
+      }
+    },
+    "custodianSummary200": {
+      "status": 200,
+      "body": {
+        "counts": {
+          "totalItems": 4,
+          "available": 2,
+          "onLoan": 1,
+          "maintenance": 1,
+          "retired": 0,
+          "overdue": 1
+        },
+        "overdueLoans": [
+          {
+            "id": "e5dab057-a91c-4ce7-9882-6bb3132e4645",
+            "itemId": "7a973b29-e541-4c24-8358-8137c4aa2974",
+            "dueAt": "2026-12-08T04:35:11.040Z",
+            "checkedOutAt": "2026-11-16T05:28:42.246Z",
+            "item": {
+              "id": "7a973b29-e541-4c24-8358-8137c4aa2974",
+              "assetTag": "EQ-001",
+              "name": "Digital Oscilloscope 100MHz"
+            },
+            "borrower": {
+              "id": "39fdb292-2878-4e9e-86cd-40da446d1acf",
+              "username": "borrower1",
+              "displayName": "Alice Borrower"
+            }
+          }
+        ]
+      }
+    }
+  }
+}
