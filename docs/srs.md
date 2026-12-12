@@ -4,9 +4,9 @@
 **Course:** CPE 334, Semester 1/2026
 **Team:** DUBROEUCQ Baptiste [69540460002] and LEPOUTRE Léo [69540460045]
 **Repository:** https://github.com/Bptdbr/cpe334-inventory-borrowing
-**Related Issues:** #2 (Sprint 1 baseline), S2-03 (#66), S3-03 (#107), S3-15 (#119)
-**Version:** 2.1 (Sprint 3 final baseline)
-**Last updated:** 2026-12-10
+**Related Issues:** #2 (Sprint 1 baseline), S2-03 (#66), S3-03 (#107), S3-15 (#119), L7-1 (#143), L7-2
+**Version:** 2.2 (Lab 7 `CR-L7-01` revision of `BR-06`)
+**Last updated:** 2026-12-12
 
 ---
 
@@ -180,7 +180,7 @@ Sprint column: S1, S2 or S3 = sprint in which the requirement is implemented and
 | BR-03 | Only the managing custodian of an item may check it out, return it, reject requests for it, or manage it, and may only see requests, loans, and inventory summaries of the items they manage (`404` outside scope per `D-07`). | FR-08, FR-09, FR-10, FR-16, FR-17, FR-19 | S1 (extended S2/S3) | Integration test (role and ownership) |
 | BR-04 | A borrower may only see and act on their own requests and loans. Access to another borrower's record returns `404` and no private data. | FR-07, FR-12 | S1 (extended S2) | Integration test |
 | BR-05 | Two concurrent checkouts of the same item shall never produce two `ACTIVE` loans: exactly one succeeds and the other is rejected with `409`. | FR-09 | S1 | Concurrency integration test |
-| BR-06 | A borrower may not hold two `PENDING` requests for the same item. The second request is rejected with `409`. | FR-06 | S1 | Integration test |
+| BR-06 | A borrower may not hold two `PENDING` requests for the same item (`409 DUPLICATE_PENDING_REQUEST`), and may hold **at most 3 simultaneous `PENDING` requests in total** across all items (`409 REQUEST_LIMIT_REACHED`; terminal states `FULFILLED`, `REJECTED`, `CANCELLED` excluded). *(Revised in Lab 7 `CR-L7-01` / `CHG-05`.)* | FR-06 | S1 (revised Lab 7) | Integration test |
 | BR-07 | Only a `PENDING` request may be checked out, and at most once. A `FULFILLED`, `REJECTED`, or `CANCELLED` request cannot be checked out (`409`). *(Revised per `D-22` / `CHG-01`: `PENDING` remains the checkout precondition.)* | FR-09 | S1 (extended S2) | Integration test |
 | BR-08 | Only the managing custodian may create or edit catalog entries for an item; a custodian cannot add, edit (including `category`), change status, or retire items on behalf of another custodian (`404` outside scope). | FR-05, FR-11, FR-20, FR-21 | S1 (add), S2 (edit/status), S3 (`category`) | Integration test |
 | BR-09 | Only an `ACTIVE` loan may be returned; recording a return closes the loan (`RETURNED`) and makes the item `AVAILABLE` atomically. A double return or return of a non-active loan is rejected with `409 LOAN_NOT_ACTIVE` and changes nothing. | FR-10 | S2 | Unit, integration, and concurrency test |

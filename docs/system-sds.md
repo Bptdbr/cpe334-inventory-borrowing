@@ -5,8 +5,8 @@
 **Team:** DUBROEUCQ Baptiste [69540460002] and LEPOUTRE Léo [69540460045]
 **Repository:** https://github.com/Bptdbr/cpe334-inventory-borrowing
 **Related Issues:** #4 (sections 1 to 7), #5 (sections 8 to 12), S3-15 (#119)
-**Version:** 2.0 (final Sprint 3 system SDS)
-**Last updated:** 2026-12-10
+**Version:** 2.1 (Lab 7 `CR-L7-01` revision of `BR-06` and `409` error codes)
+**Last updated:** 2026-12-12
 
 ---
 
@@ -358,7 +358,7 @@ Test IDs are assigned in the feature contracts (`docs/sprints/sprint-1/`, `sprin
 | BR-03 Only the managing custodian can act on or inspect managed items, requests, loans, and inventory summaries | Role middleware and service scope filter (`404` otherwise) | (none) | Integration (role and ownership) |
 | BR-04 A borrower only sees and acts on their own records | Service scope filter (`404` otherwise) | (none) | Integration |
 | BR-05 Concurrent checkouts produce exactly one active loan | Conditional update inside a transaction | Partial unique index on active loans | Concurrency integration test |
-| BR-06 No second pending request for the same item by the same borrower | Request service pre-check | Partial unique index on pending requests | Integration |
+| BR-06 No second pending request for the same item & max 3 simultaneous `PENDING` requests per borrower (`CR-L7-01`) | Request service pre-check (duplicate check + `PENDING` count `< 3`) | Partial unique index on pending requests | Integration (incl. boundary tests) |
 | BR-07 Only a `PENDING` request can be checked out, and at most once | Conditional update of the request status (`D-22`: direct from `PENDING`) | UNIQUE on `loans(request_id)` | Integration |
 | BR-08 Only the managing custodian adds, edits (name, description, `category`), or changes status of their items | Catalog service sets `managed_by` from token and filters updates by `managed_by` | Foreign key | Integration |
 | BR-09 Only an `ACTIVE` loan may be returned (`ACTIVE` → `RETURNED`, item → `AVAILABLE`) | Conditional `updateMany` inside transaction (`409 LOAN_NOT_ACTIVE`) | (none) | Unit, integration, concurrency |
@@ -649,7 +649,7 @@ Every error has the same body:
 | 401 | `UNAUTHENTICATED`, `INVALID_CREDENTIALS` | Missing, invalid, expired or revoked token; wrong login |
 | 403 | `FORBIDDEN_ROLE` | Role not allowed for the operation |
 | 404 | `NOT_FOUND` | Record absent or outside the caller's scope |
-| 409 | `ITEM_UNAVAILABLE`, `REQUEST_NOT_PENDING`, `DUPLICATE_PENDING_REQUEST`, `ACTIVE_LOAN_EXISTS`, `DUPLICATE_ASSET_TAG`, `LOAN_NOT_ACTIVE`, `ITEM_ON_LOAN`, `INVALID_TRANSITION` | Conflict with current entity state or unique database constraint |
+| 409 | `ITEM_UNAVAILABLE`, `REQUEST_NOT_PENDING`, `DUPLICATE_PENDING_REQUEST`, `REQUEST_LIMIT_REACHED`, `ACTIVE_LOAN_EXISTS`, `DUPLICATE_ASSET_TAG`, `LOAN_NOT_ACTIVE`, `ITEM_ON_LOAN`, `INVALID_TRANSITION` | Conflict with current entity state or unique database constraint |
 | 422 | `VALIDATION_ERROR` | Invalid input (Zod schema or invalid UUID parameter); may include `details` |
 | 500 | `INTERNAL_ERROR` | Unexpected failure (generic message only) |
 

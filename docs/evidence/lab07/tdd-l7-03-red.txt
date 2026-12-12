@@ -1,0 +1,56 @@
+# Lab 7 TDD Red Evidence (L7-3 — CR-L7-01 / BR-06)
+# Date: 2026-12-12T18:36:09+07:00
+# Branch: test/lab7-3-br06-red (based on lab7-staging abffc54; application code identical to main 846f105)
+# Command: npm test --workspace=backend -- tests/integration/requests.test.ts
+# Result: 1 failed | 18 passed (19) | 0 skipped (exit code 1)
+
+> backend@1.0.0 test
+> vitest run tests/integration/requests.test.ts
+
+ RUN  v3.2.7 backend
+
+ ❯ tests/integration/requests.test.ts (19 tests | 1 failed) 7476ms
+   ✓ Borrow Requests API - POST /api/requests (F-04, AC-29 to AC-35) > TEST-46: borrower creates a PENDING request on an AVAILABLE item (AC-29, FR-06)  805ms
+   ✓ Borrow Requests API - POST /api/requests (F-04, AC-29 to AC-35) > TEST-47: borrowerId in body is ignored, taken from token (AC-29, NFR-01)  361ms
+   ✓ Borrow Requests API - POST /api/requests (F-04, AC-29 to AC-35) > TEST-48: requesting an ON_LOAN item returns 409 ITEM_UNAVAILABLE (AC-30, BR-02)  414ms
+   ✓ Borrow Requests API - POST /api/requests (F-04, AC-29 to AC-35) > TEST-49: duplicate PENDING request by same borrower returns 409 DUPLICATE_PENDING_REQUEST (AC-31, BR-06)  413ms
+   ✓ Borrow Requests API - POST /api/requests (F-04, AC-29 to AC-35) > TEST-51: two different borrowers can each request the same AVAILABLE item (AC-32, D-05)  519ms
+   ✓ Borrow Requests API - POST /api/requests (F-04, AC-29 to AC-35) > TEST-52: custodian cannot request items and receives 403 FORBIDDEN_ROLE (AC-33, BR-03) 182ms
+   ✓ Borrow Requests API - POST /api/requests (F-04, AC-29 to AC-35) > TEST-53: requesting a non-existent item returns 404 NOT_FOUND (AC-34) 174ms
+   ✓ Borrow Requests API - POST /api/requests (F-04, AC-29 to AC-35) > TEST-54 & TEST-55: validation rejects malformed UUID or missing itemId with 422 (AC-35) 170ms
+   ✓ Borrow Requests API - POST /api/requests (F-04, AC-29 to AC-35) > TEST-56: unauthenticated POST /api/requests returns 401 UNAUTHENTICATED 6ms
+   ✓ Borrower Consultation API - GET /api/requests/mine (F-06, AC-47, AC-54) > TEST-74: borrower retrieves own requests and never sees requests of others (AC-47, BR-04)  648ms
+   ✓ Borrower Consultation API - GET /api/requests/mine (F-06, AC-47, AC-54) > TEST-75: requests/mine includes item details (id, assetTag, name) (AC-47)  346ms
+   ✓ Borrower Consultation API - GET /api/requests/mine (F-06, AC-47, AC-54) > TEST-86: fresh borrower receives 200 OK with empty array [] (AC-54) 174ms
+   ✓ Borrower Consultation API - GET /api/requests/mine (F-06, AC-47, AC-54) > custodian calling GET /api/requests/mine receives 403 FORBIDDEN_ROLE 176ms
+   ✓ Lab 7 BR-06 Pending Request Limit (CR-L7-01, AC-L7-01 to AC-L7-05) > TEST-L7-01: borrower with 2 PENDING requests can submit a 3rd PENDING request (AC-L7-01, boundary)  452ms
+   × Lab 7 BR-06 Pending Request Limit (CR-L7-01, AC-L7-01 to AC-L7-05) > TEST-L7-02: borrower with 3 PENDING requests is rejected on a 4th with 409 REQUEST_LIMIT_REACHED (AC-L7-02, boundary) 479ms
+     → expected 201 to be 409 // Object.is equality
+   ✓ Lab 7 BR-06 Pending Request Limit (CR-L7-01, AC-L7-01 to AC-L7-05) > TEST-L7-03: FULFILLED, REJECTED, and CANCELLED requests do not count toward the 3-PENDING cap (AC-L7-03)  472ms
+   ✓ Lab 7 BR-06 Pending Request Limit (CR-L7-01, AC-L7-01 to AC-L7-05) > TEST-L7-04: Borrower A holding 3 PENDING requests does not block Borrower B (AC-L7-04)  601ms
+   ✓ Lab 7 BR-06 Pending Request Limit (CR-L7-01, AC-L7-01 to AC-L7-05) > TEST-L7-05: duplicate-item check takes precedence over 3-PENDING limit (AC-L7-05)  671ms
+   ✓ Lab 7 BR-06 Pending Request Limit (CR-L7-01, AC-L7-01 to AC-L7-05) > TEST-L7-06: cancelling one of 3 PENDING requests frees a slot for a new request (AC-L7-03)  409ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/requests.test.ts > Lab 7 BR-06 Pending Request Limit (CR-L7-01, AC-L7-01 to AC-L7-05) > TEST-L7-02: borrower with 3 PENDING requests is rejected on a 4th with 409 REQUEST_LIMIT_REACHED (AC-L7-02, boundary)
+AssertionError: expected 201 to be 409 // Object.is equality
+
+- Expected
++ Received
+
+- 409
++ 201
+
+ ❯ tests/integration/requests.test.ts:290:23
+    288|       .send({ itemId: items[3].id });
+    289|
+    290|     expect(r4.status).toBe(409);
+       |                       ^
+    291|     expect(r4.body.error.code).toBe("REQUEST_LIMIT_REACHED");
+    292|     expect(r4.body.error.message).toMatch(/3/);
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 18 passed (19)
+   Start at  18:36:09
+   Duration  9.45s

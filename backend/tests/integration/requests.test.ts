@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach, afterAll } from "vitest";
 import request from "supertest";
 import { randomUUID } from "crypto";
-import { Role, ItemStatus } from "@prisma/client";
+import { Role, ItemStatus, RequestStatus } from "@prisma/client";
 import { app } from "../../src/app.js";
 import { prisma } from "../../src/lib/prisma.js";
 import {
@@ -236,5 +236,181 @@ describe("Borrower Consultation API - GET /api/requests/mine (F-06, AC-47, AC-54
     const res = await request(app).get("/api/requests/mine").set(bearer(custodianToken));
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe("FORBIDDEN_ROLE");
+  });
+});
+
+describe("Lab 7 BR-06 Pending Request Limit (CR-L7-01, AC-L7-01 to AC-L7-05)", () => {
+  it("TEST-L7-01: borrower with 2 PENDING requests can submit a 3rd PENDING request (AC-L7-01, boundary)", async () => {
+    const { user: custodian } = await getAuthToken(Role.CUSTODIAN);
+    const item1 = await createTestItem(custodian.id);
+    const item2 = await createTestItem(custodian.id);
+    const item3 = await createTestItem(custodian.id);
+    const { token: borrowerToken, user: borrower } = await getAuthToken(Role.BORROWER);
+
+    const r1 = await request(app).post("/api/requests").set(bearer(borrowerToken)).send({ itemId: item1.id });
+    const r2 = await request(app).post("/api/requests").set(bearer(borrowerToken)).send({ itemId: item2.id });
+    expect(r1.status).toBe(201);
+    expect(r2.status).toBe(201);
+
+    // 3rd simultaneous PENDING request is accepted (boundary = 3)
+    const r3 = await request(app).post("/api/requests").set(bearer(borrowerToken)).send({ itemId: item3.id });
+    expect(r3.status).toBe(201);
+    expect(r3.body.status).toBe("PENDING");
+
+    const pendingCount = await prisma.loanRequest.count({
+      where: { borrowerId: borrower.id, status: RequestStatus.PENDING },
+    });
+    expect(pendingCount).toBe(3);
+  });
+
+  it("TEST-L7-02: borrower with 3 PENDING requests is rejected on a 4th with 409 REQUEST_LIMIT_REACHED (AC-L7-02, boundary)", async () => {
+    const { user: custodian } = await getAuthToken(Role.CUSTODIAN);
+    const items = await Promise.all([
+      createTestItem(custodian.id),
+      createTestItem(custodian.id),
+      createTestItem(custodian.id),
+      createTestItem(custodian.id),
+    ]);
+    const { token: borrowerToken, user: borrower } = await getAuthToken(Role.BORROWER);
+
+    for (let i = 0; i < 3; i++) {
+      const res = await request(app)
+        .post("/api/requests")
+        .set(bearer(borrowerToken))
+        .send({ itemId: items[i].id });
+      expect(res.status).toBe(201);
+    }
+
+    // 4th simultaneous PENDING request must be rejected
+    const r4 = await request(app)
+      .post("/api/requests")
+      .set(bearer(borrowerToken))
+      .send({ itemId: items[3].id });
+
+    expect(r4.status).toBe(409);
+    expect(r4.body.error.code).toBe("REQUEST_LIMIT_REACHED");
+    expect(r4.body.error.message).toMatch(/3/);
+
+    const pendingCount = await prisma.loanRequest.count({
+      where: { borrowerId: borrower.id, status: RequestStatus.PENDING },
+    });
+    expect(pendingCount).toBe(3);
+  });
+
+  it("TEST-L7-03: FULFILLED, REJECTED, and CANCELLED requests do not count toward the 3-PENDING cap (AC-L7-03)", async () => {
+    const { user: custodian } = await getAuthToken(Role.CUSTODIAN);
+    const [iFulfilled, iRejected, iCancelled, iPending1, iPending2, iNew] = await Promise.all([
+      createTestItem(custodian.id),
+      createTestItem(custodian.id),
+      createTestItem(custodian.id),
+      createTestItem(custodian.id),
+      createTestItem(custodian.id),
+      createTestItem(custodian.id),
+    ]);
+    const { token: borrowerToken, user: borrower } = await getAuthToken(Role.BORROWER);
+
+    await prisma.loanRequest.createMany({
+      data: [
+        { itemId: iFulfilled.id, borrowerId: borrower.id, status: RequestStatus.FULFILLED, fulfilledAt: new Date() },
+        { itemId: iRejected.id, borrowerId: borrower.id, status: RequestStatus.REJECTED, rejectReason: "Unavailable", rejectedAt: new Date() },
+        { itemId: iCancelled.id, borrowerId: borrower.id, status: RequestStatus.CANCELLED, cancelledAt: new Date() },
+        { itemId: iPending1.id, borrowerId: borrower.id, status: RequestStatus.PENDING },
+        { itemId: iPending2.id, borrowerId: borrower.id, status: RequestStatus.PENDING },
+      ],
+    });
+
+    // Borrower has 5 total requests, but only 2 PENDING -> 3rd PENDING succeeds
+    const res = await request(app)
+      .post("/api/requests")
+      .set(bearer(borrowerToken))
+      .send({ itemId: iNew.id });
+
+    expect(res.status).toBe(201);
+    expect(res.body.status).toBe("PENDING");
+  });
+
+  it("TEST-L7-04: Borrower A holding 3 PENDING requests does not block Borrower B (AC-L7-04)", async () => {
+    const { user: custodian } = await getAuthToken(Role.CUSTODIAN);
+    const items = await Promise.all([
+      createTestItem(custodian.id),
+      createTestItem(custodian.id),
+      createTestItem(custodian.id),
+      createTestItem(custodian.id),
+    ]);
+    const { token: tokenA } = await getAuthToken(Role.BORROWER);
+    const { token: tokenB } = await getAuthToken(Role.BORROWER);
+
+    for (let i = 0; i < 3; i++) {
+      const res = await request(app).post("/api/requests").set(bearer(tokenA)).send({ itemId: items[i].id });
+      expect(res.status).toBe(201);
+    }
+
+    const resB = await request(app)
+      .post("/api/requests")
+      .set(bearer(tokenB))
+      .send({ itemId: items[3].id });
+
+    expect(resB.status).toBe(201);
+    expect(resB.body.status).toBe("PENDING");
+  });
+
+  it("TEST-L7-05: duplicate-item check takes precedence over 3-PENDING limit (AC-L7-05)", async () => {
+    const { user: custodian } = await getAuthToken(Role.CUSTODIAN);
+    const items = await Promise.all([
+      createTestItem(custodian.id),
+      createTestItem(custodian.id),
+      createTestItem(custodian.id),
+    ]);
+    const { token: borrowerToken, user: borrower } = await getAuthToken(Role.BORROWER);
+
+    for (const item of items) {
+      const res = await request(app).post("/api/requests").set(bearer(borrowerToken)).send({ itemId: item.id });
+      expect(res.status).toBe(201);
+    }
+
+    // Re-requesting an item already PENDING returns DUPLICATE_PENDING_REQUEST, not REQUEST_LIMIT_REACHED
+    const dupRes = await request(app)
+      .post("/api/requests")
+      .set(bearer(borrowerToken))
+      .send({ itemId: items[0].id });
+
+    expect(dupRes.status).toBe(409);
+    expect(dupRes.body.error.code).toBe("DUPLICATE_PENDING_REQUEST");
+
+    const pendingCount = await prisma.loanRequest.count({
+      where: { borrowerId: borrower.id, status: RequestStatus.PENDING },
+    });
+    expect(pendingCount).toBe(3);
+  });
+
+  it("TEST-L7-06: cancelling one of 3 PENDING requests frees a slot for a new request (AC-L7-03)", async () => {
+    const { user: custodian } = await getAuthToken(Role.CUSTODIAN);
+    const items = await Promise.all([
+      createTestItem(custodian.id),
+      createTestItem(custodian.id),
+      createTestItem(custodian.id),
+      createTestItem(custodian.id),
+    ]);
+    const { token: borrowerToken } = await getAuthToken(Role.BORROWER);
+
+    const r1 = await request(app).post("/api/requests").set(bearer(borrowerToken)).send({ itemId: items[0].id });
+    await request(app).post("/api/requests").set(bearer(borrowerToken)).send({ itemId: items[1].id });
+    await request(app).post("/api/requests").set(bearer(borrowerToken)).send({ itemId: items[2].id });
+    expect(r1.status).toBe(201);
+
+    // Cancel the first request -> borrower drops from 3 to 2 PENDING
+    const cancelRes = await request(app)
+      .post(`/api/requests/${r1.body.id}/cancel`)
+      .set(bearer(borrowerToken));
+    expect(cancelRes.status).toBe(200);
+    expect(cancelRes.body.status).toBe("CANCELLED");
+
+    // 4th item request now succeeds
+    const r4 = await request(app)
+      .post("/api/requests")
+      .set(bearer(borrowerToken))
+      .send({ itemId: items[3].id });
+    expect(r4.status).toBe(201);
+    expect(r4.body.status).toBe("PENDING");
   });
 });
