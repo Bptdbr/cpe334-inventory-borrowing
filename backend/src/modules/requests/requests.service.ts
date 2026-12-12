@@ -2,6 +2,8 @@ import { ItemStatus, RequestStatus, Prisma } from "@prisma/client";
 import { prisma } from "../../lib/prisma.js";
 import { AppError, notFound } from "../../lib/errors.js";
 
+export const MAX_PENDING_REQUESTS_PER_BORROWER = 3;
+
 export async function createRequest(itemId: string, borrowerId: string) {
   // 1. Check item exists
   const item = await prisma.item.findUnique({
@@ -30,7 +32,23 @@ export async function createRequest(itemId: string, borrowerId: string) {
     throw new AppError(409, "DUPLICATE_PENDING_REQUEST", "You already have a pending request for this item.");
   }
 
-  // 4. Insert new PENDING request
+  // 4. Enforce max simultaneous PENDING requests per borrower (BR-06, CR-L7-01)
+  const pendingCount = await prisma.loanRequest.count({
+    where: {
+      borrowerId,
+      status: RequestStatus.PENDING,
+    },
+  });
+
+  if (pendingCount >= MAX_PENDING_REQUESTS_PER_BORROWER) {
+    throw new AppError(
+      409,
+      "REQUEST_LIMIT_REACHED",
+      `You cannot have more than ${MAX_PENDING_REQUESTS_PER_BORROWER} pending requests at the same time.`,
+    );
+  }
+
+  // 5. Insert new PENDING request
   try {
     return await prisma.loanRequest.create({
       data: {
