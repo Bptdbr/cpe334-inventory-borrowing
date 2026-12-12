@@ -5,9 +5,9 @@
 **Team:** DUBROEUCQ Baptiste [69540460002] and LEPOUTRE Léo [69540460045]  
 **Repository:** https://github.com/Bptdbr/cpe334-inventory-borrowing  
 **Verified Release:** `v2.0-sprint2` (`8b1c23d851b0f61771d72792ee1933080aa50e9a`)  
-**Related Issues:** S2-03 (#66), S2-15 (#68), S2-17 (#70), S3-02 (#106)  
-**Version:** 2.3  
-**Last updated:** 2026-12-10  
+**Related Issues:** S2-03 (#66), S2-15 (#68), S2-17 (#70), S3-02 (#106), L7-5  
+**Version:** 2.4  
+**Last updated:** 2026-12-12  
 
 This matrix maps all baseline Functional Requirements (`FR-01`–`FR-22`), Business Rules (`BR-01`–`BR-18`), and Non-Functional Requirements (`NFR-01`–`NFR-15`) to features (`F-01`–`F-14`, where `F-14` was superseded into `F-09` per `D-22` / `CHG-01`), contracts, acceptance criteria, executed automated tests on `v2.0-sprint2` (`8b1c23d`), and live Cloud Run / API verification results. Unimplemented Sprint 3 requirements remain explicitly marked `Specified` or `Partial`.
 
@@ -57,7 +57,7 @@ This matrix maps all baseline Functional Requirements (`FR-01`–`FR-22`), Busin
 | **BR-03** | `F-02, F-06, F-07, F-09..12` | `AC-11, 12, 49..52, 58, 72, 78, 88, 94` | `access-control.test.ts`, `checkout.test.ts`, `consultation.test.ts`, `return.test.ts` (`93`), `request-reject-cancel.test.ts` (`116`), `item-lifecycle.test.ts` (`129`), `search-filter.test.ts` (`148`), `frontend/e2e/f10-item-lifecycle.spec.ts` (`143`) | All S1–D2 Int + E2E PASS | **Verified (S1–D2)** (`F-12` in `S3-06`) |
 | **BR-04** | `F-02, F-06, F-09, F-11` | `AC-13, 17, 47, 48, 75, 87` / `TEST-21, 22, 74, 76, 121, 147` | `access-control.test.ts`, `requests.test.ts`, `consultation.test.ts`, `request-reject-cancel.test.ts` (`121`), `search-filter.test.ts` (`147`) | 5/5 Int PASS | **Verified** |
 | **BR-05** | `F-05` (S1) | `AC-42` / `TEST-68, 69` | `int/checkout.test.ts` (concurrent checkouts) | 2/2 Conc PASS | **Verified** |
-| **BR-06** | `F-04` (S1) | `AC-31, 32` / `TEST-49..51` | `requests.test.ts` (`TEST-49, 51`), `database-indexes.test.ts` (`TEST-50`) | 3/3 Int PASS | **Verified** |
+| **BR-06** | `F-04` (S1, revised Lab 7 `CR-L7-01`) | `AC-31, 32, AC-L7-01..05` / `TEST-49..51, TEST-L7-01..06` | `requests.test.ts` (`TEST-49, 51, TEST-L7-01..06`), `database-indexes.test.ts` (`TEST-50`) | 9/9 Int PASS (`8903611`, full suite `176/176` PASS) | **Verified** |
 | **BR-07** | `F-05, F-09` (S1/S2) | `AC-40, 44, 71` / `TEST-62, 65, 115` | `checkout.test.ts` (`62`), `database-indexes.test.ts` (`65`), `request-reject-cancel.test.ts` (`115`) | 3/3 Int PASS | **Verified** (`CHG-01`) |
 | **BR-08** | `F-03, F-10` (S1/S2) | `AC-21, 22, 77, 78` / `TEST-33..36, 127..130` | `catalog.test.ts` (`33..36`), `item-lifecycle.test.ts` (`127..130`) | 8/8 Int PASS | **Verified** |
 | **BR-09** | `F-07` (S2) | `AC-56, 57, 60` / `TEST-91, 92, 97, 99` | `unit/return.service.test.ts` (`99`), `int/return.test.ts` (`91, 92, 97`) | 4/4 Unit + Int PASS | **Verified** |
@@ -117,3 +117,4 @@ This matrix maps all baseline Functional Requirements (`FR-01`–`FR-22`), Busin
 | 2.2 | 2026-12-06 | Synced post-`S2-13` `F-11` partial slice markers prior to `v2.0-sprint2` release (`S2-15`) | Léo |
 | 2.3 | 2026-12-07 | Recorded actual executed Vitest (138/138), Playwright (25/25), deploy test (4/4), and live Cloud Run verification results on `v2.0-sprint2` (`8b1c23d`) for Deliverable 2 Part D (`S2-17` #70) | Baptiste |
 | 2.3 | 2026-12-10 | `S3-02` (#106) completion & audit pass: added explicit `F-14` consolidation mapping (`D-22` / `CHG-01`), reconciled exact per-file test counts (`FR-01`, `FR-06`–`FR-09`, `FR-17`), standardized `frontend/e2e/` paths, and re-verified full `138/138` Vitest, `25/25` Playwright, and `4/4` deploy test runs | Baptiste |
+| 2.4 | 2026-12-12 | Lab 7 (`L7-5`, `CR-L7-01` / `CHG-05`): updated `BR-06` with `AC-L7-01..05` and `TEST-L7-01..06` verified on `lab7-staging` (`8903611`, full suite `35/35` files, `176/176` Vitest tests PASS, `0` failed, `0` skipped, build exit 0) | Léo |
