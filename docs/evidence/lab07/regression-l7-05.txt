@@ -1,0 +1,46 @@
+# Lab 7 Full Regression & Build Evidence (L7-5 — CR-L7-01 / BR-06)
+# Date: 2026-12-12T18:50:04+07:00
+# Branch / Commit tested: docs/lab7-5-regression @ 8903611 (Merge PR #151 feat/lab7-4-br06-limit into lab7-staging)
+# Commands:
+#   1. npm test  (vitest run — full backend unit + integration suite)
+#   2. npm run build  (backend tsc + frontend tsc && vite build)
+# Results:
+#   - Vitest: 35/35 test files passed | 176 passed | 0 failed | 0 skipped (54.92s, exit code 0)
+#     (170 pre-existing Sprint 1-3 tests + 6 new Lab 7 tests TEST-L7-01..06; 0 tests modified/weakened/skipped)
+#   - Build:  backend tsc PASS + frontend tsc && vite build PASS (1.31s, exit code 0)
+# Suite Selection Justification:
+#   - Full backend unit + integration suite (35 files, 176 tests) covers F-01..F-13 domain rules,
+#     persistence across restart (TEST-40..44), DB partial unique indexes (TEST-50), concurrency,
+#     auth/JWT, and borrower/custodian role & ownership isolation.
+#   - Frontend code was not modified (CatalogPage.tsx already renders API 409 errorMessage(err));
+#     frontend TypeScript + Vite production build verified clean.
+
+--- VITEST SUMMARY ---
+Test Files  35 passed (35)
+     Tests  176 passed (176)
+  Start at  18:50:04
+  Duration  54.92s (transform 663ms, setup 517ms, collect 9.98s, tests 34.01s, environment 0ms, prepare 3.86s)
+EXIT CODE: 0
+
+Key suites verified:
+- tests/integration/requests.test.ts (19/19 passed — TEST-46..49, 51..56, 74..75, 86, TEST-L7-01..06)
+- tests/integration/database-indexes.test.ts (3/3 passed — partial unique indexes incl. TEST-50)
+- tests/integration/request-reject-cancel.test.ts (12/12 passed)
+- tests/integration/checkout.test.ts (10/10 passed)
+- tests/integration/return.test.ts (passed)
+- tests/integration/due-date-overdue.test.ts (5/5 passed)
+- tests/integration/consultation.test.ts (passed)
+- tests/integration/authorization.test.ts (8/8 passed)
+- tests/integration/access-control.test.ts (6/6 passed)
+- tests/integration/post-sprint1-access-matrix.test.ts (6/6 passed)
+- tests/integration/restart-persistence.test.ts (passed — TEST-40..44)
+- tests/integration/catalog.test.ts (10/10 passed)
+- tests/integration/item-lifecycle.test.ts (passed)
+- tests/integration/search-filter.test.ts (7/7 passed)
+- tests/integration/inventory-summary.test.ts (5/5 passed)
+- tests/integration/error-handling.test.ts (3/3 passed)
+
+--- BUILD SUMMARY ---
+> backend@1.0.0 build -> tsc (exit 0)
+> frontend@1.0.0 build -> tsc && vite build (49 modules transformed, built in 1.31s, exit 0)
+EXIT CODE: 0
