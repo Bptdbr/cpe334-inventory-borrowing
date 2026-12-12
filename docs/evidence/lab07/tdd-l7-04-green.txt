@@ -1,0 +1,30 @@
+# Lab 7 TDD Green Evidence (L7-4 — CR-L7-01 / BR-06)
+# Date: 2026-12-12T18:42:07+07:00
+# Branch: feat/lab7-4-br06-limit (based on lab7-staging 787c87b)
+# Command: npm test --workspace=backend -- tests/integration/requests.test.ts
+# Result: 19 passed (19) | 0 failed | 0 skipped (exit code 0)
+
+> backend@1.0.0 test
+> vitest run tests/integration/requests.test.ts
+
+ RUN  v3.2.7 backend
+
+ ✓ tests/integration/requests.test.ts (19 tests) 6273ms
+   ✓ Borrow Requests API - POST /api/requests (F-04, AC-29 to AC-35) > TEST-46: borrower creates a PENDING request on an AVAILABLE item (AC-29, FR-06)  478ms
+   ✓ Borrow Requests API - POST /api/requests (F-04, AC-29 to AC-35) > TEST-47: borrowerId in body is ignored, taken from token (AC-29, NFR-01)  350ms
+   ✓ Borrow Requests API - POST /api/requests (F-04, AC-29 to AC-35) > TEST-48: requesting an ON_LOAN item returns 409 ITEM_UNAVAILABLE (AC-30, BR-02)  360ms
+   ✓ Borrow Requests API - POST /api/requests (F-04, AC-29 to AC-35) > TEST-49: duplicate PENDING request by same borrower returns 409 DUPLICATE_PENDING_REQUEST (AC-31, BR-06)  363ms
+   ✓ Borrow Requests API - POST /api/requests (F-04, AC-29 to AC-35) > TEST-51: two different borrowers can each request the same AVAILABLE item (AC-32, D-05)  512ms
+   ✓ Borrower Consultation API - GET /api/requests/mine (F-06, AC-47, AC-54) > TEST-74: borrower retrieves own requests and never sees requests of others (AC-47, BR-04)  495ms
+   ✓ Borrower Consultation API - GET /api/requests/mine (F-06, AC-47, AC-54) > TEST-75: requests/mine includes item details (id, assetTag, name) (AC-47)  327ms
+   ✓ Lab 7 BR-06 Pending Request Limit (CR-L7-01, AC-L7-01 to AC-L7-05) > TEST-L7-01: borrower with 2 PENDING requests can submit a 3rd PENDING request (AC-L7-01, boundary)  334ms
+   ✓ Lab 7 BR-06 Pending Request Limit (CR-L7-01, AC-L7-01 to AC-L7-05) > TEST-L7-02: borrower with 3 PENDING requests is rejected on a 4th with 409 REQUEST_LIMIT_REACHED (AC-L7-02, boundary)  516ms
+   ✓ Lab 7 BR-06 Pending Request Limit (CR-L7-01, AC-L7-01 to AC-L7-05) > TEST-L7-03: FULFILLED, REJECTED, and CANCELLED requests do not count toward the 3-PENDING cap (AC-L7-03)  394ms
+   ✓ Lab 7 BR-06 Pending Request Limit (CR-L7-01, AC-L7-01 to AC-L7-05) > TEST-L7-04: Borrower A holding 3 PENDING requests does not block Borrower B (AC-L7-04)  552ms
+   ✓ Lab 7 BR-06 Pending Request Limit (CR-L7-01, AC-L7-01 to AC-L7-05) > TEST-L7-05: duplicate-item check takes precedence over 3-PENDING limit (AC-L7-05)  362ms
+   ✓ Lab 7 BR-06 Pending Request Limit (CR-L7-01, AC-L7-01 to AC-L7-05) > TEST-L7-06: cancelling one of 3 PENDING requests frees a slot for a new request (AC-L7-03)  405ms
+
+ Test Files  1 passed (1)
+      Tests  19 passed (19)
+   Start at  18:42:07
+   Duration  7.38s
