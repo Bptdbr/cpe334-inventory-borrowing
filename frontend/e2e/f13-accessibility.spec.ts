@@ -1,7 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
-import { createItem, createRequest, loginUi } from "./helpers";
+import { cancelAllPendingRequests, createItem, createRequest, loginUi } from "./helpers";
+
+test.afterEach(async ({ request }) => {
+  await cancelAllPendingRequests(request, "borrower1");
+  await cancelAllPendingRequests(request, "borrower2");
+});
 
 function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace("#", "").trim();

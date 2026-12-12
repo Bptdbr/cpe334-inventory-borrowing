@@ -1,7 +1,11 @@
 import { test, expect } from "@playwright/test";
-import { checkoutViaApi, createItem, createRequest, loginUi } from "./helpers";
+import { cancelAllPendingRequests, checkoutViaApi, createItem, createRequest, loginUi } from "./helpers";
 
 test.describe("Domain journeys (Issue 14, F-03 to F-06)", () => {
+  test.afterEach(async ({ request }) => {
+    await cancelAllPendingRequests(request, "borrower1");
+    await cancelAllPendingRequests(request, "borrower2");
+  });
   test("TEST-73: custodian checks out a request, loan appears for both roles (AC-46)", async ({ page, request }) => {
     const item = await createItem(request, "custodian1");
     await createRequest(request, "borrower1", item.id);
