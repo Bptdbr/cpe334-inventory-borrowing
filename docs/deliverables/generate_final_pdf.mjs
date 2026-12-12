@@ -15,7 +15,7 @@ const getArg = (flag, fallback) => {
   const idx = args.indexOf(flag);
   return idx !== -1 && args[idx + 1] ? args[idx + 1] : fallback;
 };
-const YOUTUBE_URL = getArg("--youtube-url", "[PENDING S3-20 — INSERT UNLISTED YOUTUBE URL BEFORE LEB2 UPLOAD]");
+const YOUTUBE_URL = getArg("--youtube-url", "https://youtu.be/caTgIxhU9Tc");
 
 function imgDataUri(relPath) {
   const abs = path.join(ROOT, relPath);
@@ -314,7 +314,7 @@ function buildHtml(pages) {
     <div class="banner-meta">
       <div class="banner-tag">v3.0-final</div><br/>
       Commit: <code>846f105</code><br/>
-      Date: 11 Dec 2026
+      Date: 12 Dec 2026
     </div>
   </div>
 
@@ -383,7 +383,7 @@ function buildHtml(pages) {
       <tr><td>Program, test, CI &amp; deployment evidence identify assessed versions</td><td><span class="badge b-green">MET</span></td><td>All evidence tied to <code>v3.0-final</code> (<code>846f105</code>), CD Run <code>#48548789718</code>, Cloud Run rev <code>s9bc98308-00013-qzf</code>.</td></tr>
       <tr><td>Submitted release is on <code>main</code>, accessible, deployed &amp; reproducible</td><td><span class="badge b-green">MET</span></td><td><code>main</code> @ <code>846f105</code> = Cloud Run digest <code>sha256:867b3ccbe...</code>; setup summary p. ${p.partD}.</td></tr>
       <tr><td>Relevant UAT/change findings and known defects or debt are accounted for</td><td><span class="badge b-green">MET</span></td><td><code>CHG-01..04</code> (p. ${p.partB}), <code>L6-01</code> &amp; <code>S3-16</code> UAT + <code>DEF-S1-01..04</code> register (p. ${p.partD}).</td></tr>
-      <tr><td>YouTube video link (&le; 4 min) with view permissions for anyone with link</td><td><span class="badge b-amber">ACTION S3-20</span></td><td>Part E (p. ${p.partE}): insert unlisted YouTube URL upon recording completion before LEB2 upload.</td></tr>
+      <tr><td>YouTube video link (&le; 4 min) with view permissions for anyone with link</td><td><span class="badge b-green">MET</span></td><td>Part E (p. 8): <a href="${YOUTUBE_URL}">${YOUTUBE_URL}</a> (unlisted, anyone with link).</td></tr>
     </tbody>
   </table>
 </section>
@@ -743,7 +743,7 @@ HTTP 200 -> {"counts":{"totalItems":4,"available":2,"onLoan":1,"maintenance":1,"
       <tr><td><strong>G-15</strong></td><td>Info</td><td><code>F-07</code> doc</td><td>Frozen pre-implementation <code>F-07</code> header cites <code>BR-13</code> instead of <code>BR-14</code>.</td><td>Zero code impact; canonical <code>SRS v2.1</code> &amp; <code>TEST-98</code> enforce <code>BR-14</code>.</td><td><span class="badge b-gray">DISCLOSED</span></td></tr>
     </tbody>
   </table>
-  <p style="font-size:7.2pt;"><strong>Unresolved Blockers:</strong> <strong>None</strong> for product functionality, tests, or deployment. Open administrative items before 13 Dec 23:59 submission: partner UAT sign-off (<code>S3-16</code>) and uploading the &le;4 min demo video (<code>S3-20</code>).</p>
+  <p style="font-size:7.2pt;"><strong>Unresolved Blockers:</strong> <strong>None</strong> for product functionality, tests, deployment, or demo video (<code>S3-20</code> published). Remaining administrative item: partner UAT sign-off (<code>S3-16</code>, Issue <code>#120</code>).</p>
 
   <h3>D.5 Final Cloud Run Deployment, Post-Deployment Smoke &amp; Restart Durability Proof (<code>NFR-03, NFR-15</code>)</h3>
 <pre># GitHub Actions Final Release CD Run #48548789718 (main @ v3.0-final / 846f105, 2026-12-10) -> SUCCESS (5m33s)
@@ -768,7 +768,7 @@ HTTP 200 -> {"counts":{"totalItems":4,"available":2,"onLoan":1,"maintenance":1,"
       <tr><td>Backend AuthZ &amp; Security (#7, #10)</td><td><span class="badge b-green">MET</span></td><td><code>post-sprint1-access-matrix.test.ts</code> + live 401/403/404 API proofs (Part A.3); 0 committed secrets (<code>gitleaks</code> clean, WIF keyless CD).</td></tr>
       <tr><td>Peer Review &amp; Release (#8, #15, #16)</td><td><span class="badge b-green">MET</span></td><td>Cross-peer reviews on every PR (zero self-approvals); release PR <code>#140</code> merged to <code>main</code>; immutable tag <code>v3.0-final</code> = <code>846f105</code>.</td></tr>
       <tr><td>Docs, Setup &amp; Disclosure (#9, #11, #17)</td><td><span class="badge b-green">MET</span></td><td><code>README.md</code> (<code>S3-14</code>), SRS v2.1, Features v2.1, SDS v2.0, Traceability v3.0 current; debt &amp; <code>S3-16/S3-20</code> honestly disclosed.</td></tr>
-      <tr><td>Independent UAT &amp; Demo (#18, #19)</td><td><span class="badge b-amber">PARTIAL</span></td><td>Lab 6 partner UAT (<code>L6-01</code>) passed; live demos captured (Part A.2); both students contributed equally. <code>S3-16</code> RC UAT &amp; <code>S3-20</code> video final actions tracked openly.</td></tr>
+      <tr><td>Independent UAT &amp; Demo (#18, #19)</td><td><span class="badge b-green">MET*</span></td><td>Lab 6 partner UAT (<code>L6-01</code>) passed; live demos captured (Part A.2); &le;4 min video published (Part E); both students contributed equally. *<code>S3-16</code> RC UAT tracked openly.</td></tr>
     </tbody>
   </table>
 
@@ -821,9 +821,9 @@ python -m unittest discover -s deploy/tests
     <span class="pts-pill">10 Points | Max 4 Minutes</span>
   </div>
 
-  <div class="warn-box">
-    <strong>Video Access Reference (Unlisted YouTube Link — Allow Viewing for Anyone with the Link):</strong><br/>
-    <code>${YOUTUBE_URL}</code>
+  <div class="note-box">
+    <strong>Video Access Reference (Unlisted YouTube Link — Viewable by Anyone with the Link):</strong><br/>
+    <a href="${YOUTUBE_URL}" style="font-family:Consolas,monospace;font-size:8.5pt;font-weight:700;color:#1d4ed8;">${YOUTUBE_URL}</a>
   </div>
 
   <table class="tbl-compact">
