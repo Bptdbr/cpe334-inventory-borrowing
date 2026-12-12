@@ -1,15 +1,15 @@
 # Feature Contract F-04: Borrow Request
 
 **Product:** Equipment Inventory and Borrowing System (Theme 2), CPE 334, Semester 1/2026  
-**Related Issue:** #7  
+**Related Issue:** #7 (Sprint 1), #143 (L7-1), L7-2  
 **Feature:** F-04 Borrow request  
 **Requirements:** FR-06, BR-02 (request side), BR-06 (supports NFR-01, NFR-05, NFR-07, NFR-08)  
 **Decisions:** D-01, D-02, D-05, D-06, D-07, D-15  
-**Version:** 1.0 (written before implementation)  
-**Last updated:** 2026-11-05  
+**Version:** 1.1 (Lab 7 revision `CR-L7-01` written before implementation)  
+**Last updated:** 2026-12-12  
 **Author:** Léo (Student B, ID 69540460045)  
 
-The detailed design is in `docs/system-sds.md` (sections 5.2, 5.3, 6.2, 8.2, 10.3 and 11). This contract defines the observable behavior, API specifications, acceptance criteria (AC-29 to AC-36), and the software test specification (TEST-46 to TEST-57) for F-04.
+The detailed design is in `docs/system-sds.md` (sections 5.2, 5.3, 6.2, 8.2, 10.3 and 11). This contract defines the observable behavior, API specifications, acceptance criteria (`AC-29` to `AC-36`, plus Lab 7 `AC-L7-01` to `AC-L7-05`), and the software test specification (`TEST-46` to `TEST-57`, plus Lab 7 `TEST-L7-01` to `TEST-L7-06`) for F-04.
 
 ---
 
@@ -42,7 +42,9 @@ Dependencies: F-01 (Authentication) and F-02 (Authorization) provide authenticat
    - If the item status is NOT `AVAILABLE` (e.g., `ON_LOAN`), returns 409 `ITEM_UNAVAILABLE` (BR-02).
 7. The service checks whether the borrower already has a request for this item with status `PENDING`:
    - If an active pending request exists, returns 409 `DUPLICATE_PENDING_REQUEST` (BR-06).
-8. The service inserts a new row into `loan_requests`:
+8. *(Lab 7, `CR-L7-01`)* The service counts the borrower's total `PENDING` requests across all items (`WHERE borrower_id = caller AND status = 'PENDING'`):
+   - If the count is already `>= 3`, returns 409 `REQUEST_LIMIT_REACHED` (BR-06). Requests in terminal states (`FULFILLED`, `REJECTED`, `CANCELLED`) are excluded.
+9. The service inserts a new row into `loan_requests`:
    - `id`: newly generated UUID.
    - `item_id`: target item UUID.
    - `borrower_id`: authenticated user's ID extracted from token (caller-supplied IDs are ignored).
@@ -59,7 +61,7 @@ Dependencies: F-01 (Authentication) and F-02 (Authorization) provide authenticat
 | Rule | Detail |
 |---|---|
 | Available item only (BR-02) | Only an item currently in `AVAILABLE` status can be requested. If the item is `ON_LOAN`, the API rejects the request with status 409 and code `ITEM_UNAVAILABLE`. No database state is changed. |
-| No duplicate pending request (BR-06) | A borrower cannot have more than one `PENDING` request for the same item at any given time. An attempt to create a second pending request returns 409 `DUPLICATE_PENDING_REQUEST`. |
+| No duplicate pending request & max 3 pending per borrower (BR-06, revised v1.1 / `CR-L7-01`) | A borrower cannot have more than one `PENDING` request for the same item (`409 DUPLICATE_PENDING_REQUEST`), **and** cannot hold more than **3 simultaneous `PENDING` requests in total** across all items (`409 REQUEST_LIMIT_REACHED`). Only `PENDING` requests count (`FULFILLED`, `REJECTED`, and `CANCELLED` requests do not count). |
 | Multi-borrower concurrency (D-05) | Two distinct borrowers **can** both submit a `PENDING` request for the same available item. Both requests are valid and pending until one is checked out in F-05. |
 | Role restriction (BR-03, F-02) | Only users with role `BORROWER` can create borrow requests. Custodians receive 403 `FORBIDDEN_ROLE`. |
 | Identity enforcement (NFR-01, AC-15) | The `borrower_id` is always extracted from the authenticated JWT session. Any `borrowerId` or `userId` in the request body is discarded. |
@@ -116,6 +118,7 @@ Submits a new equipment borrow request.
 | Item does not exist | 404 | `NOT_FOUND` | "Item not found" |
 | Item is not `AVAILABLE` | 409 | `ITEM_UNAVAILABLE` | "This item is not available" |
 | Borrower already has PENDING request for item | 409 | `DUPLICATE_PENDING_REQUEST` | "You already have a pending request for this item" |
+| Borrower already holds 3 PENDING requests (`CR-L7-01`) | 409 | `REQUEST_LIMIT_REACHED` | "You cannot have more than 3 pending requests at the same time." |
 | Missing or malformed `itemId` | 422 | `VALIDATION_ERROR` | Validation error with details array |
 
 ---
@@ -127,7 +130,7 @@ Submits a new equipment borrow request.
 | Catalog screen (`/items`) | For each item with status `AVAILABLE`, a logged-in borrower sees a visible **Request** action button. For items with status `ON_LOAN`, the button is disabled or replaced with an "Unavailable" badge. Logged-in custodians do not see a "Request" button. |
 | Submitting request | Clicking **Request** disables the button and displays an inline spinner (NFR-07, prevents rapid double submit). |
 | Success feedback | On 201: button updates to "Requested" or a success notification is shown; user can navigate to `/my` to view the pending request. |
-| Error feedback | On 409 `ITEM_UNAVAILABLE`: banner displays "This item is currently unavailable". On 409 `DUPLICATE_PENDING_REQUEST`: banner displays "You already have a pending request for this item". On 404 or 500: clear error state with retry. |
+| Error feedback | On 409 `ITEM_UNAVAILABLE`: banner displays "This item is currently unavailable". On 409 `DUPLICATE_PENDING_REQUEST`: banner displays "You already have a pending request for this item". On 409 `REQUEST_LIMIT_REACHED` (`CR-L7-01`): banner displays the API message ("You cannot have more than 3 pending requests at the same time."). On 404 or 500: clear error state with retry. |
 
 ---
 
@@ -151,6 +154,11 @@ Submits a new equipment borrow request.
 | **AC-34** | FR-06 | Calling `POST /api/requests` with a valid UUID that does not exist in the database returns 404 `NOT_FOUND`. |
 | **AC-35** | FR-06 | Calling `POST /api/requests` with a missing `itemId` or an invalid UUID format (e.g. `"not-a-uuid"`) returns 422 `VALIDATION_ERROR`. |
 | **AC-36** | FR-06, NFR-07 | In the UI, a borrower can click "Request" on an available item, sees an in-flight loading state, receives a confirmation on success, and sees plain-language errors on 409 conflicts. Custodians never see a "Request" button. |
+| **AC-L7-01** | BR-06 (`CR-L7-01`) | **Boundary (2 → 3 accepted):** A borrower holding 2 `PENDING` requests on distinct `AVAILABLE` items can submit a 3rd `PENDING` request on another `AVAILABLE` item and receives `201 Created`. |
+| **AC-L7-02** | BR-06 (`CR-L7-01`) | **Boundary (4th rejected):** A borrower holding 3 `PENDING` requests who submits a 4th request on another `AVAILABLE` item receives `409 REQUEST_LIMIT_REACHED` and no 4th row is persisted. |
+| **AC-L7-03** | BR-06 (`CR-L7-01`) | **Terminal states excluded:** When one of a borrower's 3 `PENDING` requests transitions to `FULFILLED`, `REJECTED`, or `CANCELLED` (leaving 2 `PENDING`), submitting a new request on an `AVAILABLE` item succeeds with `201 Created`. |
+| **AC-L7-04** | BR-06 (`CR-L7-01`) | **Per-borrower isolation:** Borrower A holding 3 `PENDING` requests does not block Borrower B from submitting a `PENDING` request (`201 Created`). |
+| **AC-L7-05** | BR-06 (`CR-L7-01`) | **Precedence & preserved rules:** All Sprint 1 negative/access behaviors (`409 DUPLICATE_PENDING_REQUEST`, `409 ITEM_UNAVAILABLE`, `404`, `422`, `401`, `403`) remain unchanged. |
 
 ---
 
@@ -170,6 +178,12 @@ Submits a new equipment borrow request.
 | **TEST-55** | AC-35 | Integration (API), boundary | Logged-in borrower | POST `/api/requests` with `{}` or `{ itemId: "" }` | 422 `VALIDATION_ERROR` |
 | **TEST-56** | AC-29, NFR-01 | Integration (API) | No authorization token | POST `/api/requests` with valid `itemId` | 401 `UNAUTHENTICATED` |
 | **TEST-57** | AC-36 | E2E (Playwright) | Seeded database | Log in as `borrower1`, click "Request" on available item `EQ-002`; verify pending request appears; attempt duplicate request | Button shows requested state; duplicate submission shows error message; custodian login does not display request button |
+| **TEST-L7-01** | AC-L7-01 | Integration (API + DB), boundary | Borrower has 2 `PENDING` requests on 2 distinct `AVAILABLE` items | POST `/api/requests` for a 3rd distinct `AVAILABLE` item | `201 Created`; borrower now has exactly 3 `PENDING` requests in DB |
+| **TEST-L7-02** | AC-L7-02 | Integration (API + DB), boundary, negative | Borrower already has 3 `PENDING` requests on 3 distinct `AVAILABLE` items | POST `/api/requests` for a 4th distinct `AVAILABLE` item | `409 Conflict` with `error.code = "REQUEST_LIMIT_REACHED"`; DB count of `PENDING` requests for borrower remains 3 |
+| **TEST-L7-03** | AC-L7-03 | Integration (API + DB) | Borrower has 2 `PENDING` requests plus 1 `FULFILLED`, 1 `REJECTED`, and 1 `CANCELLED` request | POST `/api/requests` for a new `AVAILABLE` item | `201 Created`; terminal states do not count toward the 3-request `PENDING` cap |
+| **TEST-L7-04** | AC-L7-04 | Integration (API + DB) | Borrower A has 3 `PENDING` requests | Borrower B calls POST `/api/requests` for an `AVAILABLE` item | `201 Created`; Borrower A's cap does not affect Borrower B |
+| **TEST-L7-05** | AC-L7-05 | Integration (API + DB), negative | Borrower has 3 `PENDING` requests (including item X) | Borrower submits duplicate POST `/api/requests` for item X | `409 DUPLICATE_PENDING_REQUEST` (duplicate-item check runs before global cap); DB count remains 3 |
+| **TEST-L7-06** | AC-L7-03 | Integration (API + DB) | Borrower reaches 3 `PENDING` requests, then cancels 1 via `POST /api/requests/:id/cancel` | Borrower submits POST `/api/requests` for a 4th `AVAILABLE` item | `201 Created`; cancelling a pending request frees a slot |
 
 Every AC is covered by at least one test.  
 Negative test cases: TEST-48, TEST-49, TEST-50, TEST-52, TEST-53, TEST-54, TEST-55, TEST-56.  
@@ -205,3 +219,4 @@ Concurrency and multi-user test cases: TEST-50, TEST-51.
 | Version | Date | Change | Author |
 |---|---|---|---|
 | 1.0 | 2026-11-05 | Initial feature contract for F-04 before implementation | Léo (Student B) |
+| 1.1 | 2026-12-12 | Lab 7 (`CR-L7-01`, `L7-2`, `BR-06`): cap each borrower to 3 simultaneous `PENDING` requests (`409 REQUEST_LIMIT_REACHED`); added `AC-L7-01..05` and `TEST-L7-01..06` prior to test/code changes | Léo |
