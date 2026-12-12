@@ -1,8 +1,12 @@
 import { test, expect } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { loginUi } from "./helpers";
+import { cancelAllPendingRequests, loginUi } from "./helpers";
 
 test.describe("F-13 UI States, Add Item Form, and Request Button E2E (Issue S3-10, DEF-S1-02, NFR-07, AC-98)", () => {
+  test.afterEach(async ({ request }) => {
+    await cancelAllPendingRequests(request, "borrower1");
+    await cancelAllPendingRequests(request, "borrower2");
+  });
   test("TEST-168: custodian adds item via /items form (TEST-45) and borrower requests it with duplicate handling (TEST-57)", async ({
     page,
   }) => {

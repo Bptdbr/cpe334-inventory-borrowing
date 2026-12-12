@@ -1,7 +1,11 @@
 import { test, expect } from "@playwright/test";
-import { createItem, loginUi } from "./helpers";
+import { cancelAllPendingRequests, createItem, loginUi } from "./helpers";
 
 test.describe("Sprint 1 continuity regression flow (Issue S2-14)", () => {
+  test.afterEach(async ({ request }) => {
+    await cancelAllPendingRequests(request, "borrower1");
+    await cancelAllPendingRequests(request, "borrower2");
+  });
   test("full Sprint 1 -> Sprint 2 lifecycle: request -> checkout -> consult -> return -> re-request by second borrower", async ({
     page,
     request,
