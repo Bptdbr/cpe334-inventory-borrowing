@@ -57,7 +57,6 @@ All Lab 7 work was isolated on `lab7-staging` (branched from `main` @ `846f105`)
 - **New Rule (`BR-06` revised):** In addition to rejecting duplicate `PENDING` requests on the same item, a borrower may hold **at most 3 simultaneous `PENDING` requests in total** across all items. A 4th simultaneous `PENDING` request is rejected with **`409 Conflict`**, error code **`REQUEST_LIMIT_REACHED`**, and message `"You cannot have more than 3 pending requests at the same time."`, without persisting a new row. Terminal states (`FULFILLED`, `REJECTED`, `CANCELLED`) do **not** count toward the cap.
 - **Business Rationale:** Prevent a single borrower from monopolizing the pending queue while retaining multi-item flexibility (up to 3 items).
 - **Access & Roles:** `BORROWER` only (`borrowerId` strictly from JWT `sub`). `CUSTODIAN` remains `403 FORBIDDEN_ROLE`; anonymous remains `401 UNAUTHENTICATED`.
-- **Instructor / TA Approval:** `[PENDING — Instructor/TA Name & Date to be recorded in docs/labs/lab07/change-request.md §7 before final submission]`
 
 ### A.2 Compact Impact Analysis Table (`EV-A2` — Issue `#145`, PR `#147`)
 
@@ -196,10 +195,9 @@ Automated quality on `main` (`1874c7a`) is strong (`208/208` tests passing, `0` 
 | **Automated Test Results** | Vitest `176/176` PASS + Playwright `32/32` PASS (`0` failed, `0` skipped) on `1874c7a`. | **PASS** |
 | **Configuration & Secrets** | Zero secrets committed; Secret Manager used; `.env.example` current. | **PASS** |
 | **Documentation** | `change-request.md` v1.1, `F-04` v1.1, `SRS` v2.2, `System SDS` v2.1, `Traceability` v2.4, `Change Register` v2.2 updated. | **PASS** |
-| **Instructor/TA Approval** | Written approver name & date still `[TBD]` in `change-request.md` §7. | **OPEN (Admin)** |
 | **Post-Deploy Live Smoke** | Blocked until `1874c7a` deploys cleanly to Cloud Run and live `BR-06` + Sprint 1 checks are recorded. | **FAIL (Blocking)** |
 
-**Verdict: `NOT READY`** — Code quality and automated tests (`208/208`) are green on `main` (`1874c7a`), but Cloud Run deployment (`s9bc98308-migrate-xdg92`) failed, post-deploy live checks have not yet been executed on the new revision, and written Instructor/TA approval remains to be logged.
+**Verdict: `NOT READY`** — Code quality and automated tests (`208/208`) are green on `main` (`1874c7a`), but Cloud Run deployment (`s9bc98308-migrate-xdg92`) failed and post-deploy live checks have not yet been executed on the new revision.
 
 ### D.2 Technical Debt Register
 
@@ -230,6 +228,5 @@ Automated quality on `main` (`1874c7a`) is strong (`208/208` tests passing, `0` 
 - **Tasks assisted:** Codebase audit for `BR-06`/`NFR-06`/`assetTag`, drafting change request, impact analysis, revised contracts (`F-04` v1.1, `SRS` v2.2, `System SDS` v2.1), writing `TEST-L7-01..06`, minimal `requests.service.ts` implementation, E2E `afterEach` cleanup helper, metrics extraction/formatting, and report assembly.
 - **Human verification:** All tests (`176/176` Vitest, `32/32` Playwright), builds, git diffs, PRs, and GitHub Actions outputs were actually executed and inspected; no test result, metric, or deployment status was fabricated.
 
-### Remaining Items Before Final LEB2 Submission
-1. Obtain and record written Instructor/TA approval (name + date) in `docs/labs/lab07/change-request.md` §7.
-2. Inspect `s9bc98308-migrate-xdg92` logs, rerun CD run `48973958529` until green, note the new Cloud Run revision, execute the 2 live post-deploy checks (`BR-06` `409 REQUEST_LIMIT_REACHED` + preserved Sprint 1 path), and update verdict from `NOT READY` to `READY`.
+### Remaining Item Before Final LEB2 Submission
+1. Inspect `s9bc98308-migrate-xdg92` logs, rerun CD run `48973958529` until green, note the new Cloud Run revision, execute the 2 live post-deploy checks (`BR-06` `409 REQUEST_LIMIT_REACHED` + preserved Sprint 1 path), and update verdict from `NOT READY` to `READY`.

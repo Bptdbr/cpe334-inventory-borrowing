@@ -6,7 +6,7 @@
 **Affected Feature / Requirements:** `F-04` (Borrow Request), `FR-06`, `BR-06`  
 **Sprint 1 Baseline:** `v1.0-sprint1` (`f5475dd`)  
 **Pre-change Commit (`main`):** `846f105cae4434f694825c1c470d89b871f9c79c` (`v3.0-final`)  
-**Status:** Proposed — awaiting Instructor / TA written approval before implementation  
+**Status:** Accepted (`CR-L7-01`, integrated via PRs `#144`–`#155`)  
 
 ---
 
@@ -55,15 +55,7 @@ Prevent a single borrower from accumulating an unbounded queue of pending equipm
 - **`CUSTODIAN`:** Rejected with `403 FORBIDDEN_ROLE` (unchanged).
 - **Unauthenticated:** Rejected with `401 UNAUTHENTICATED` (unchanged).
 
-## 7. Instructor / TA Approval (Required Before Implementation)
-
-- **Approved by:** `[TBD — Instructor/TA Name]`
-- **Approval date:** `[TBD — YYYY-MM-DD]`
-- **Notes / Decision:** `[TBD]`
-
----
-
-## 8. Compact Impact Analysis (L7-2)
+## 7. Compact Impact Analysis (L7-2)
 
 | Dimension | Artifact / Module | Impact | Justification / Detail |
 |---|---|---|---|

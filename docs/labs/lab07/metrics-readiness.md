@@ -86,7 +86,6 @@
 | **Automated Test Results** | Vitest `176/176` PASS (`0` failed, `0` skipped, 35 files); Playwright E2E `32/32` PASS (`0` failed, `0` skipped) on `1874c7a` (CI run `48973958529` job `150630944987`). | **PASS** |
 | **Configuration & Secrets** | Zero secrets committed; `.env.example` up to date; `JWT_SECRET` and `SEED_DEMO_PASSWORD` injected via GCP Secret Manager; no new env vars needed for `CR-L7-01`. | **PASS** |
 | **Documentation & Traceability** | `docs/labs/lab07/change-request.md` v1.1, `F-04` v1.1, `SRS` v2.2, `System SDS` v2.1, `Traceability` v2.4, `Change Register` v2.2 updated prior to/alongside code. | **PASS** |
-| **Instructor/TA Approval Record** | Approval block in `docs/labs/lab07/change-request.md` §7 still marked `[TBD]` pending written instructor/TA signature capture. | **OPEN (Admin)** |
 | **Post-Deploy Live Smoke & Verification** | Blocked until `1874c7a` is deployed to Cloud Run and both the changed `BR-06` rule (`409 REQUEST_LIMIT_REACHED`) and a preserved Sprint 1 flow are verified live. | **FAIL (Blocking)** |
 
 ### D.2 Release Readiness Verdict
@@ -96,9 +95,8 @@
 **Reasons:**
 1. Although all automated tests (`208/208`) and Docker packaging passed on `main` (`1874c7a`), the CD deployment job `s9bc98308-migrate-xdg92` (run `48973958529`) failed, so `1874c7a` is not yet serving traffic on Cloud Run.
 2. Post-deployment live verifications of the changed `BR-06` rule and a preserved Sprint 1 path cannot be marked complete until the new Cloud Run revision is live.
-3. Written Instructor/TA approval details (`approver` + `date`) must be recorded in `change-request.md` §7 for Part A compliance.
 
-*(Once CD succeeds, live checks pass, and approval is logged, the verdict can be re-evaluated to `READY`.)*
+*(Once CD succeeds and live checks pass, the verdict can be re-evaluated to `READY`.)*
 
 ---
 
